@@ -414,12 +414,12 @@ export function ThemePanel({ open, onClose }: ThemePanelProps) {
             </div>
 
             {/* Category tabs */}
-            <div className="flex gap-1 px-4 py-2.5 border-b shrink-0" style={{ borderColor: 'var(--ui-divider)' }}>
+            <div className="flex gap-1 px-3 py-2.5 border-b shrink-0" style={{ borderColor: 'var(--ui-divider)' }}>
               {CATEGORIES.map(cat => (
                 <button
                   key={cat.id}
                   onClick={() => setCategory(cat.id)}
-                  className="flex-1 py-1.5 rounded-lg text-[9px] font-bold uppercase tracking-wide transition-all"
+                  className="flex-1 py-2 rounded-lg text-[10px] font-bold uppercase tracking-normal transition-all"
                   style={
                     category === cat.id
                       ? { background: 'rgba(0,212,255,0.15)', color: '#00d4ff', outline: '1px solid rgba(0,212,255,0.3)' }
