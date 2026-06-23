@@ -385,20 +385,26 @@ export function PlayerSeat({
               : 'border-white/10'
           )}
           style={{
-            background: showActive
-              ? 'var(--ui-seat-active-bg)'
-              : isAFK
-              ? undefined
-              : ntOption
-              ? (ntOption.backgroundPattern
-                  ? `${ntOption.backgroundPattern}, ${ntOption.background}`
-                  : ntOption.background)
-              : isMe
-              ? 'var(--ui-seat-me-bg)'
-              : 'var(--ui-seat-bg)',
-            backgroundSize: ntOption?.backgroundPatternSize
-              ? `${ntOption.backgroundPatternSize}, auto`
-              : undefined,
+            ...((): React.CSSProperties => {
+              if (showActive) return { background: 'var(--ui-seat-active-bg)' };
+              if (isAFK) return {};
+              if (ntOption) {
+                const bgIsImg = ntOption.background.includes('gradient') || ntOption.background.startsWith('url(');
+                const bgImage = ntOption.backgroundPattern
+                  ? (bgIsImg
+                      ? `${ntOption.backgroundPattern}, ${ntOption.background}`
+                      : ntOption.backgroundPattern)
+                  : (bgIsImg ? ntOption.background : undefined);
+                const bgColor = bgIsImg ? undefined : ntOption.background;
+                const bgSize = ntOption.backgroundPatternSize
+                  ? (bgIsImg
+                      ? `${ntOption.backgroundPatternSize}, auto`
+                      : ntOption.backgroundPatternSize)
+                  : undefined;
+                return { backgroundImage: bgImage, backgroundColor: bgColor, backgroundSize: bgSize };
+              }
+              return { background: isMe ? 'var(--ui-seat-me-bg)' : 'var(--ui-seat-bg)' };
+            })(),
             backdropFilter: 'blur(8px)',
             minWidth: 68,
             clipPath: !showActive ? (ntOption?.clipPath ?? undefined) : undefined,

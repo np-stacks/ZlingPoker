@@ -249,11 +249,18 @@ function NameTagSwatch({ opt, selected, onSelect }: {
   onSelect: () => void;
 }) {
   const isDefault = opt.id === 'none';
-  const previewBg = opt.backgroundPattern
-    ? `${opt.backgroundPattern}, ${opt.background}`
-    : opt.background;
+  // A value is a CSS image if it contains 'gradient' or 'url(' — solid hex/rgb are backgroundColor only
+  const bgIsImage = !isDefault && (opt.background.includes('gradient') || opt.background.startsWith('url('));
+  const previewBgImage = isDefault
+    ? undefined
+    : opt.backgroundPattern
+      ? (bgIsImage ? `${opt.backgroundPattern}, ${opt.background}` : opt.backgroundPattern)
+      : (bgIsImage ? opt.background : undefined);
+  const previewBgColor = isDefault
+    ? 'rgba(255,255,255,0.06)'
+    : (!bgIsImage ? opt.background : undefined);
   const previewBgSize = opt.backgroundPatternSize
-    ? `${opt.backgroundPatternSize}, auto`
+    ? (bgIsImage ? `${opt.backgroundPatternSize}, auto` : opt.backgroundPatternSize)
     : undefined;
 
   return (
@@ -272,9 +279,9 @@ function NameTagSwatch({ opt, selected, onSelect }: {
           position: 'relative',
           overflow: 'hidden',
           clipPath: opt.clipPath,
-          backgroundImage: isDefault ? undefined : previewBg,
+          backgroundImage: previewBgImage,
           backgroundSize: previewBgSize,
-          backgroundColor: isDefault ? 'rgba(255,255,255,0.06)' : undefined,
+          backgroundColor: previewBgColor,
           border: `1.5px solid ${opt.borderColor}`,
           borderRadius: opt.clipPath ? undefined : 6,
           display: 'flex',
