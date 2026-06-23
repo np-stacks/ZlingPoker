@@ -139,18 +139,23 @@ export function Table({ portrait = false, onSitRequest }: TableProps) {
         {/* Felt oval */}
         <div className="absolute pointer-events-none" style={{
           inset: cfg.feltInset, borderRadius: 48,
-          backgroundImage: feltOpt.feltOverlay
-            ? `${feltOpt.feltOverlay}, ${feltOpt.felt}`
-            : feltOpt.felt,
-          backgroundSize: feltOpt.feltOverlay && feltOpt.feltOverlaySize
-            ? `${feltOpt.feltOverlaySize}, cover`
-            : undefined,
+          backgroundImage: feltOpt.felt,
           border: `12px solid ${feltOpt.rail}`,
           boxShadow: `0 0 0 3px ${feltOpt.railGlow}, 0 16px 60px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.07)`,
           zIndex: 0,
         }}>
-          <div className="absolute pointer-events-none" style={{ inset: 7, borderRadius: 41, border: `1px solid ${feltOpt.innerBorder}` }} />
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.05]" style={{ borderRadius: 41 }}>
+          {/* Pattern overlay — clipped inside the decorative border so patterns don't bleed past it */}
+          {feltOpt.feltOverlay && (
+            <div className="absolute pointer-events-none overflow-hidden" style={{
+              inset: 7,
+              borderRadius: 41,
+              backgroundImage: feltOpt.feltOverlay,
+              backgroundSize: feltOpt.feltOverlaySize ?? undefined,
+            }} />
+          )}
+          {/* Inner decorative border line — sits above the pattern */}
+          <div className="absolute pointer-events-none" style={{ inset: 7, borderRadius: 41, border: `1px solid ${feltOpt.innerBorder}`, zIndex: 1 }} />
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.05]" style={{ borderRadius: 41, zIndex: 2 }}>
             <div className="text-center text-white">
               <div className="text-2xl font-serif font-black tracking-[0.3em]">ZLING</div>
               <div className="text-[7px] tracking-[0.5em] mt-0.5">POKER CLUB</div>
