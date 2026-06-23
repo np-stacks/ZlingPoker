@@ -1,0 +1,2 @@
+- [ZlingPoker Stack](zlingpoker-stack.md) — monorepo layout, port assignments, key file locations
+- [Hand Rank Scale](hand-rank-scale.md) — HAND_RANKS numeric values for all three modes; why infinite/joker use separate ranges

@@ -1,0 +1,639 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Check, Upload, Trash2 } from 'lucide-react';
+import { useTheme } from '@/context/ThemeContext';
+import { useSocket } from '@/context/SocketContext';
+import {
+  BACKGROUND_OPTIONS, CARD_BACK_OPTIONS, FELT_OPTIONS, NAME_TAG_OPTIONS,
+  BackgroundId, CardBackId, FeltId, NameTagId,
+} from '@/lib/themes';
+
+type Category = 'background' | 'cardback' | 'felt' | 'nametag';
+
+const CATEGORIES: { id: Category; label: string }[] = [
+  { id: 'background', label: 'Background' },
+  { id: 'cardback', label: 'Card Backs' },
+  { id: 'felt', label: 'Table Felt' },
+  { id: 'nametag', label: 'Name Tag' },
+];
+
+const BG_TAG_STYLE: Record<string, { bg: string; text: string }> = {
+  Dark:    { bg: 'rgba(255,255,255,0.06)', text: 'rgba(255,255,255,0.35)' },
+  Light:   { bg: 'rgba(250,200,50,0.18)',  text: 'rgba(250,210,80,0.95)' },
+  Vibrant: { bg: 'rgba(255,80,150,0.18)',  text: 'rgba(255,120,170,0.95)' },
+  Scene:   { bg: 'rgba(50,200,120,0.18)',  text: 'rgba(80,220,150,0.95)' },
+};
+
+const BG_GROUPS: { tags: string[]; label: string; displayTag: string }[] = [
+  { tags: ['Plain', 'Pattern'], label: 'Dark',    displayTag: 'Dark' },
+  { tags: ['Light'],            label: 'Light',   displayTag: 'Light' },
+  { tags: ['Vibrant'],          label: 'Vibrant', displayTag: 'Vibrant' },
+  { tags: ['Scene'],            label: 'Scenes',  displayTag: 'Scene' },
+];
+
+function BgSwatch({ opt, selected, onSelect }: {
+  opt: typeof BACKGROUND_OPTIONS[0];
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const tagStyle = BG_TAG_STYLE[opt.tag] ?? BG_TAG_STYLE.Plain;
+  return (
+    <button
+      onClick={onSelect}
+      className="group flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all"
+      style={{
+        background: selected ? 'rgba(0,212,255,0.1)' : 'transparent',
+        outline: selected ? '1.5px solid rgba(0,212,255,0.4)' : '1.5px solid transparent',
+      }}
+    >
+      <div
+        className="rounded-lg overflow-hidden relative"
+        style={(() => {
+          const isGrad = opt.preview.includes('gradient');
+          if (opt.previewImage) {
+            return {
+              width: 56, height: 37,
+              ...(isGrad
+                ? { backgroundImage: `${opt.previewImage}, ${opt.preview}`, backgroundSize: opt.previewSize ? `${opt.previewSize}, auto` : '' }
+                : { backgroundColor: opt.preview, backgroundImage: opt.previewImage, backgroundSize: opt.previewSize ?? '' }),
+            };
+          }
+          return {
+            width: 56, height: 37,
+            ...(isGrad ? { backgroundImage: opt.preview } : { backgroundColor: opt.preview }),
+          };
+        })()}
+      >
+        {selected && (
+          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.35)' }}>
+            <Check className="w-3.5 h-3.5 text-cyan-300" />
+          </div>
+        )}
+      </div>
+      <span
+        className="text-[9px] font-bold uppercase tracking-wide leading-none"
+        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)' }}
+      >
+        {opt.label}
+      </span>
+    </button>
+  );
+}
+
+function CardBackSwatch({ opt, selected, onSelect }: {
+  opt: typeof CARD_BACK_OPTIONS[0];
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const s = opt.style;
+  const tagColor =
+    opt.tag === 'Pattern' ? { bg: 'rgba(168,85,247,0.15)', text: 'rgba(192,132,252,0.9)' } :
+    opt.tag === 'Luxury'  ? { bg: 'rgba(218,165,32,0.15)',  text: 'rgba(218,165,32,0.9)' } :
+                            { bg: 'rgba(255,255,255,0.06)',  text: 'rgba(255,255,255,0.35)' };
+  return (
+    <button
+      onClick={onSelect}
+      className="group flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all"
+      style={{
+        background: selected ? 'rgba(0,212,255,0.1)' : 'transparent',
+        outline: selected ? '1.5px solid rgba(0,212,255,0.4)' : '1.5px solid transparent',
+      }}
+    >
+      <div
+        className="rounded-md relative overflow-hidden"
+        style={{
+          width: 34,
+          height: 51,
+          background: s.background,
+          border: `1.5px solid ${s.borderColor}`,
+          flexShrink: 0,
+        }}
+      >
+        <div
+          className="absolute rounded-sm"
+          style={{
+            inset: 3,
+            border: `1px solid ${s.innerBorderColor}`,
+          }}
+        />
+        <div
+          className="absolute inset-0 flex items-center justify-center text-[14px]"
+          style={{ opacity: s.glyphOpacity, color: s.glyphColor ?? '#fff' }}
+        >
+          🂠
+        </div>
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: s.patternImage,
+            backgroundSize: s.patternSize ?? 'auto',
+            opacity: 0.9,
+          }}
+        />
+        {selected && (
+          <div className="absolute inset-0 flex items-center justify-center rounded-md" style={{ background: 'rgba(0,0,0,0.4)' }}>
+            <Check className="w-3 h-3 text-cyan-300" />
+          </div>
+        )}
+      </div>
+      <span
+        className="text-[9px] font-bold uppercase tracking-wide leading-none text-center"
+        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)' }}
+      >
+        {opt.label}
+      </span>
+    </button>
+  );
+}
+
+const FELT_TAG_STYLE: Record<string, { bg: string; text: string }> = {
+  Classic: { bg: 'rgba(255,255,255,0.06)', text: 'rgba(255,255,255,0.35)' },
+  Pattern: { bg: 'rgba(168,85,247,0.15)',  text: 'rgba(192,132,252,0.9)' },
+  Luxury:  { bg: 'rgba(218,165,32,0.15)',  text: 'rgba(218,165,32,0.9)' },
+  Special: { bg: 'rgba(255,80,150,0.15)',  text: 'rgba(255,120,170,0.9)' },
+};
+
+const FELT_GROUPS: { tag: string; label: string }[] = [
+  { tag: 'Classic', label: 'Classic' },
+  { tag: 'Pattern', label: 'Woven Patterns' },
+  { tag: 'Luxury',  label: 'Luxury' },
+  { tag: 'Special', label: 'Special' },
+];
+
+function FeltSwatch({ opt, selected, onSelect }: {
+  opt: typeof FELT_OPTIONS[0];
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const tagStyle = FELT_TAG_STYLE[opt.tag] ?? FELT_TAG_STYLE.Classic;
+  const hasOverlay = !!opt.previewOverlay;
+  return (
+    <button
+      onClick={onSelect}
+      className="group flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all"
+      style={{
+        background: selected ? 'rgba(0,212,255,0.1)' : 'transparent',
+        outline: selected ? '1.5px solid rgba(0,212,255,0.4)' : '1.5px solid transparent',
+      }}
+    >
+      <div
+        style={{
+          width: 58,
+          height: 36,
+          borderRadius: 18,
+          position: 'relative',
+          overflow: 'hidden',
+          border: `3px solid ${opt.rail}`,
+          boxShadow: `0 0 0 1px ${opt.railGlow}, 0 3px 8px rgba(0,0,0,0.6)`,
+          backgroundImage: hasOverlay
+            ? `${opt.previewOverlay}, ${opt.previewBg.includes('gradient') ? opt.previewBg : `linear-gradient(135deg, ${opt.previewBg} 0%, ${opt.previewBg} 100%)`}`
+            : undefined,
+          backgroundSize: hasOverlay && opt.previewOverlaySize
+            ? `${opt.previewOverlaySize}, cover`
+            : undefined,
+          backgroundColor: !hasOverlay ? opt.previewBg : undefined,
+        }}
+      >
+        <div style={{
+          position: 'absolute',
+          inset: 2,
+          borderRadius: 12,
+          border: `1px solid ${opt.innerBorder}`,
+          pointerEvents: 'none',
+        }} />
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: 0.18,
+          fontSize: 5,
+          fontWeight: 900,
+          letterSpacing: '0.15em',
+          color: '#fff',
+          fontFamily: 'serif',
+          pointerEvents: 'none',
+        }}>
+          ZLING
+        </div>
+        {selected && (
+          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.35)', borderRadius: 14 }}>
+            <Check className="w-3 h-3 text-cyan-300" />
+          </div>
+        )}
+      </div>
+      <span
+        className="text-[9px] font-bold uppercase tracking-wide leading-none text-center"
+        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)', maxWidth: 58 }}
+      >
+        {opt.label}
+      </span>
+    </button>
+  );
+}
+
+const NT_GROUP_STYLE: Record<string, { text: string; divider: string }> = {
+  Themed:     { text: 'rgba(218,165,32,0.9)',   divider: 'rgba(218,165,32,0.18)' },
+  Geometric:  { text: 'rgba(0,212,255,0.8)',    divider: 'rgba(0,212,255,0.12)' },
+  Organic:    { text: 'rgba(60,200,80,0.85)',   divider: 'rgba(60,200,80,0.14)' },
+  Decorative: { text: 'rgba(180,120,255,0.85)', divider: 'rgba(180,120,255,0.14)' },
+  Pattern:    { text: 'rgba(255,120,170,0.85)', divider: 'rgba(255,120,170,0.14)' },
+};
+
+const NT_GROUPS: { tag: string; label: string }[] = [
+  { tag: 'Themed',     label: 'Themed' },
+  { tag: 'Geometric',  label: 'Geometric' },
+  { tag: 'Organic',    label: 'Organic' },
+  { tag: 'Decorative', label: 'Decorative' },
+  { tag: 'Pattern',    label: 'Patterns' },
+];
+
+function NameTagSwatch({ opt, selected, onSelect }: {
+  opt: typeof NAME_TAG_OPTIONS[0];
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const isDefault = opt.id === 'none';
+  const previewBg = opt.backgroundPattern
+    ? `${opt.backgroundPattern}, ${opt.background}`
+    : opt.background;
+  const previewBgSize = opt.backgroundPatternSize
+    ? `${opt.backgroundPatternSize}, auto`
+    : undefined;
+
+  return (
+    <button
+      onClick={onSelect}
+      className="group flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all"
+      style={{
+        background: selected ? 'rgba(0,212,255,0.1)' : 'transparent',
+        outline: selected ? '1.5px solid rgba(0,212,255,0.4)' : '1.5px solid transparent',
+      }}
+    >
+      <div
+        style={{
+          width: 60,
+          height: 34,
+          position: 'relative',
+          overflow: 'hidden',
+          clipPath: opt.clipPath,
+          backgroundImage: isDefault ? undefined : previewBg,
+          backgroundSize: previewBgSize,
+          backgroundColor: isDefault ? 'rgba(255,255,255,0.06)' : undefined,
+          border: `1.5px solid ${opt.borderColor}`,
+          borderRadius: opt.clipPath ? undefined : 6,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          gap: 2,
+          boxShadow: opt.glowColor ? `0 0 8px ${opt.glowColor}` : undefined,
+        }}
+      >
+        <div style={{
+          fontSize: 7,
+          fontWeight: 800,
+          color: isDefault ? 'rgba(255,255,255,0.5)' : opt.textColor,
+          letterSpacing: '0.04em',
+          lineHeight: 1,
+          textShadow: opt.glowColor ? `0 0 4px ${opt.glowColor}` : undefined,
+        }}>
+          Name
+        </div>
+        <div style={{
+          fontSize: 6,
+          fontWeight: 700,
+          color: isDefault ? 'rgba(255,200,50,0.6)' : (opt.chipColor ?? opt.textColor),
+          fontFamily: 'monospace',
+          lineHeight: 1,
+        }}>
+          $1,000
+        </div>
+        {selected && (
+          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.4)' }}>
+            <Check className="w-3 h-3 text-cyan-300" />
+          </div>
+        )}
+      </div>
+      <span
+        className="text-[9px] font-bold uppercase tracking-wide leading-none text-center"
+        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)', maxWidth: 64 }}
+      >
+        {opt.label}
+      </span>
+    </button>
+  );
+}
+
+interface ThemePanelProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function ThemePanel({ open, onClose }: ThemePanelProps) {
+  const { theme, setBackground, setCardBack, setFelt, customBgUrl, setCustomBackground, nameTagId, setNameTag } = useTheme();
+  const { socket } = useSocket();
+  const [category, setCategory] = useState<Category>('background');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleCustomUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const url = ev.target?.result as string;
+      setCustomBackground(url);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleNameTagSelect = (id: NameTagId) => {
+    setNameTag(id);
+    socket?.emit('set-name-tag', { nameTagId: id });
+  };
+
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open, onClose]);
+
+  const isLocalOnly = category !== 'nametag';
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            ref={panelRef}
+            key="theme-sidebar"
+            initial={{ x: '100%', opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: '100%', opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="fixed top-0 right-0 bottom-0 z-[60] flex flex-col border-l shadow-2xl"
+            style={{
+              width: 300,
+              background: 'var(--ui-panel-modal)',
+              borderColor: 'var(--ui-border)',
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center gap-3 px-5 py-4 border-b shrink-0" style={{ borderColor: 'var(--ui-divider)' }}>
+              <div className="flex items-center gap-2">
+                <span className="text-lg select-none">🎨</span>
+                <span className="font-black text-sm uppercase tracking-widest" style={{ color: 'var(--ui-text)' }}>Themes</span>
+              </div>
+              {isLocalOnly && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.3)' }}>
+                  local only
+                </span>
+              )}
+              {!isLocalOnly && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(0,212,255,0.08)', color: 'rgba(0,212,255,0.6)' }}>
+                  visible to others
+                </span>
+              )}
+              <button
+                onClick={onClose}
+                className="ml-auto w-6 h-6 rounded-lg flex items-center justify-center transition-colors hover:bg-white/10"
+                style={{ color: 'var(--ui-text-dim)' }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Category tabs */}
+            <div className="flex gap-1 px-4 py-2.5 border-b shrink-0" style={{ borderColor: 'var(--ui-divider)' }}>
+              {CATEGORIES.map(cat => (
+                <button
+                  key={cat.id}
+                  onClick={() => setCategory(cat.id)}
+                  className="flex-1 py-1.5 rounded-lg text-[9px] font-bold uppercase tracking-wide transition-all"
+                  style={
+                    category === cat.id
+                      ? { background: 'rgba(0,212,255,0.15)', color: '#00d4ff', outline: '1px solid rgba(0,212,255,0.3)' }
+                      : { background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.4)' }
+                  }
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Content */}
+            <div className="overflow-y-auto flex-1" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}>
+
+              {/* ── Background ── */}
+              {category === 'background' && (
+                <div className="p-4 flex flex-col gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: 'rgba(255,200,80,0.9)' }}>Your Image</span>
+                      <div className="flex-1 h-px" style={{ background: 'rgba(255,200,80,0.18)' }} />
+                    </div>
+                    <div className="flex items-start gap-2 flex-wrap">
+                      {customBgUrl && (
+                        <button
+                          onClick={() => setBackground('custom')}
+                          className="flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all"
+                          style={{
+                            background: theme.backgroundId === 'custom' ? 'rgba(0,212,255,0.1)' : 'transparent',
+                            outline: theme.backgroundId === 'custom' ? '1.5px solid rgba(0,212,255,0.4)' : '1.5px solid transparent',
+                          }}
+                        >
+                          <div
+                            className="rounded-lg overflow-hidden relative"
+                            style={{ width: 56, height: 37, backgroundImage: `url("${customBgUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+                          >
+                            {theme.backgroundId === 'custom' && (
+                              <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.35)' }}>
+                                <Check className="w-3.5 h-3.5 text-cyan-300" />
+                              </div>
+                            )}
+                          </div>
+                          <span className="text-[9px] font-bold uppercase tracking-wide leading-none" style={{ color: theme.backgroundId === 'custom' ? '#00d4ff' : 'rgba(255,255,255,0.45)' }}>
+                            Active
+                          </span>
+                        </button>
+                      )}
+                      <label
+                        className="flex flex-col items-center gap-1.5 p-1.5 rounded-xl cursor-pointer transition-all hover:bg-white/5"
+                        style={{ outline: '1.5px dashed rgba(255,255,255,0.2)' }}
+                      >
+                        <div
+                          className="rounded-lg flex items-center justify-center"
+                          style={{ width: 56, height: 37, background: 'rgba(255,255,255,0.05)' }}
+                        >
+                          <Upload className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.45)' }} />
+                        </div>
+                        <span className="text-[9px] font-bold uppercase tracking-wide leading-none" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                          {customBgUrl ? 'Replace' : 'Upload'}
+                        </span>
+                        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleCustomUpload} />
+                      </label>
+                      {customBgUrl && (
+                        <button
+                          onClick={() => setCustomBackground(null)}
+                          className="flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all hover:bg-red-500/10"
+                          style={{ outline: '1.5px solid transparent' }}
+                        >
+                          <div
+                            className="rounded-lg flex items-center justify-center"
+                            style={{ width: 56, height: 37, background: 'rgba(255,255,255,0.05)' }}
+                          >
+                            <Trash2 className="w-4 h-4" style={{ color: 'rgba(255,80,80,0.6)' }} />
+                          </div>
+                          <span className="text-[9px] font-bold uppercase tracking-wide leading-none" style={{ color: 'rgba(255,80,80,0.5)' }}>
+                            Remove
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {BG_GROUPS.map(group => {
+                    const opts = BACKGROUND_OPTIONS.filter(o => group.tags.includes(o.tag));
+                    if (opts.length === 0) return null;
+                    const tagStyle = BG_TAG_STYLE[group.displayTag] ?? BG_TAG_STYLE.Dark;
+                    return (
+                      <div key={group.displayTag}>
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: tagStyle.text }}>
+                            {group.label}
+                          </span>
+                          <div className="flex-1 h-px" style={{ background: tagStyle.bg }} />
+                        </div>
+                        <div className="grid grid-cols-4 gap-1">
+                          {opts.map(opt => (
+                            <BgSwatch
+                              key={opt.id}
+                              opt={opt}
+                              selected={theme.backgroundId === opt.id}
+                              onSelect={() => setBackground(opt.id as BackgroundId)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* ── Card Backs ── */}
+              {category === 'cardback' && (
+                <div className="p-4">
+                  <p className="text-[11px] mb-3" style={{ color: 'var(--ui-text-dim)' }}>
+                    Changes the design shown on face-down cards during gameplay.
+                  </p>
+                  <div className="grid grid-cols-4 gap-1">
+                    {CARD_BACK_OPTIONS.map(opt => (
+                      <CardBackSwatch
+                        key={opt.id}
+                        opt={opt}
+                        selected={theme.cardBackId === opt.id}
+                        onSelect={() => setCardBack(opt.id as CardBackId)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ── Table Felt ── */}
+              {category === 'felt' && (
+                <div className="p-4 flex flex-col gap-4">
+                  <p className="text-[11px]" style={{ color: 'var(--ui-text-dim)' }}>
+                    Changes the fabric, color, and pattern of the poker table surface.
+                  </p>
+                  {FELT_GROUPS.map(group => {
+                    const opts = FELT_OPTIONS.filter(o => o.tag === group.tag);
+                    if (opts.length === 0) return null;
+                    const tagStyle = FELT_TAG_STYLE[group.tag] ?? FELT_TAG_STYLE.Classic;
+                    return (
+                      <div key={group.tag}>
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: tagStyle.text }}>
+                            {group.label}
+                          </span>
+                          <div className="flex-1 h-px" style={{ background: tagStyle.bg }} />
+                        </div>
+                        <div className="grid grid-cols-4 gap-1">
+                          {opts.map(opt => (
+                            <FeltSwatch
+                              key={opt.id}
+                              opt={opt}
+                              selected={(theme.feltId ?? 'green') === opt.id}
+                              onSelect={() => setFelt(opt.id as FeltId)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* ── Name Tag ── */}
+              {category === 'nametag' && (
+                <div className="p-4 flex flex-col gap-4">
+                  <p className="text-[11px]" style={{ color: 'var(--ui-text-dim)' }}>
+                    Choose the shape and style of your name tag on the table. Visible to all players.
+                  </p>
+                  {NT_GROUPS.map(group => {
+                    const opts = NAME_TAG_OPTIONS.filter(o => o.tag === group.tag);
+                    if (opts.length === 0) return null;
+                    const style = NT_GROUP_STYLE[group.tag] ?? NT_GROUP_STYLE.Themed;
+                    return (
+                      <div key={group.tag}>
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: style.text }}>
+                            {group.label}
+                          </span>
+                          <div className="flex-1 h-px" style={{ background: style.divider }} />
+                        </div>
+                        <div className="grid grid-cols-3 gap-1">
+                          {opts.map(opt => (
+                            <NameTagSwatch
+                              key={opt.id}
+                              opt={opt}
+                              selected={nameTagId === opt.id}
+                              onSelect={() => handleNameTagSelect(opt.id as NameTagId)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3 border-t shrink-0 flex items-center gap-2" style={{ borderColor: 'var(--ui-divider)' }}>
+              {isLocalOnly ? (
+                <span className="text-[9px]" style={{ color: 'var(--ui-text-dim)' }}>
+                  Background, card backs, and felt are saved to this device only
+                </span>
+              ) : (
+                <span className="text-[9px]" style={{ color: 'rgba(0,212,255,0.45)' }}>
+                  Name tag is synced and visible to everyone at the table
+                </span>
+              )}
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}

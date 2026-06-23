@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Zlingpoker"
+version = "1.0.0"
+id = "artifacts/zlingpoker"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24376
+
+[services.development]
+run = "pnpm --filter @workspace/zlingpoker run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/zlingpoker", "run", "build" ]
+publicDir = "artifacts/zlingpoker/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24376"
+BASE_PATH = "/"
