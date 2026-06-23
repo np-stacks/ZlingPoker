@@ -234,19 +234,13 @@ function FeltSwatch({ opt, selected, onSelect }: {
 }
 
 const NT_GROUP_STYLE: Record<string, { text: string; divider: string }> = {
-  Themed:     { text: 'rgba(218,165,32,0.9)',   divider: 'rgba(218,165,32,0.18)' },
-  Geometric:  { text: 'rgba(0,212,255,0.8)',    divider: 'rgba(0,212,255,0.12)' },
-  Organic:    { text: 'rgba(60,200,80,0.85)',   divider: 'rgba(60,200,80,0.14)' },
-  Decorative: { text: 'rgba(180,120,255,0.85)', divider: 'rgba(180,120,255,0.14)' },
-  Pattern:    { text: 'rgba(255,120,170,0.85)', divider: 'rgba(255,120,170,0.14)' },
+  Default: { text: 'rgba(255,255,255,0.4)',    divider: 'rgba(255,255,255,0.08)' },
+  Pattern: { text: 'rgba(255,120,170,0.85)',   divider: 'rgba(255,120,170,0.14)' },
 };
 
 const NT_GROUPS: { tag: string; label: string }[] = [
-  { tag: 'Themed',     label: 'Themed' },
-  { tag: 'Geometric',  label: 'Geometric' },
-  { tag: 'Organic',    label: 'Organic' },
-  { tag: 'Decorative', label: 'Decorative' },
-  { tag: 'Pattern',    label: 'Patterns' },
+  { tag: 'Default', label: 'Default' },
+  { tag: 'Pattern', label: 'Patterns' },
 ];
 
 function NameTagSwatch({ opt, selected, onSelect }: {
