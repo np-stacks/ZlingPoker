@@ -69,7 +69,7 @@ export function Toaster() {
   return (
     <div className="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none">
       <AnimatePresence>
-        {toasts.map(({ id, title, description, variant }) => (
+        {toasts.filter(t => t.open !== false).map(({ id, title, description, variant }) => (
           <ToastItem
             key={id}
             id={id}

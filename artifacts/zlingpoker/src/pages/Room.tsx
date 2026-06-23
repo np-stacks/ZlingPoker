@@ -784,7 +784,7 @@ export default function Room() {
           <BettingControls />
 
           {/* Chat icon + Soundboard + Reactions — outside ScaledView, absolute within column */}
-          <div className="absolute right-3 bottom-[54px] z-40 flex flex-col items-end gap-1.5">
+          <div className="absolute right-3 bottom-[50px] z-40 flex flex-col items-end gap-1.5">
             {/* Chat — icon-only button above soundboard */}
             <button
               onClick={() => setChatOpen(v => !v)}

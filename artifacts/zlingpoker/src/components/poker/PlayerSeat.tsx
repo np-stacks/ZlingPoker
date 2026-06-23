@@ -386,7 +386,6 @@ export function PlayerSeat({
           )}
           style={{
             ...((): React.CSSProperties => {
-              if (showActive) return { background: 'var(--ui-seat-active-bg)', backgroundImage: 'none', backgroundSize: 'auto' };
               if (isAFK) return {};
               if (ntOption) {
                 const bgIsImg = ntOption.background.includes('gradient') || ntOption.background.startsWith('url(');
@@ -403,6 +402,7 @@ export function PlayerSeat({
                   : undefined;
                 return { backgroundImage: bgImage, backgroundColor: bgColor, backgroundSize: bgSize };
               }
+              if (showActive) return { background: 'var(--ui-seat-active-bg)' };
               return { background: isMe ? 'var(--ui-seat-me-bg)' : 'var(--ui-seat-bg)' };
             })(),
             backdropFilter: 'blur(8px)',

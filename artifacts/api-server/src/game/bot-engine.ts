@@ -102,11 +102,12 @@ export function decideBotAction(
     const strength = Math.max(0, rawStrength - strengthPenalty);
     const stackRatio = bot.chips / room.startingChips;
 
-    // Short stack shove
-    if (stackRatio < 0.15 && strength >= 4) return { action: 'all-in' };
+    // Short stack shove — only with genuinely strong hands (easy/medium bots almost never do this)
+    const allinStrengthThreshold = difficulty === 'hard' ? 7 : difficulty === 'medium' ? 9 : 10;
+    if (stackRatio < 0.12 && strength >= allinStrengthThreshold) return { action: 'all-in' };
 
     if (strength >= 9) {
-      const target = Math.min(Math.floor(gs.currentBet * (isAggressive ? 4 : 3)), bot.chips + bot.currentBet);
+      const target = Math.min(Math.floor(gs.currentBet * (isAggressive ? 3 : 2)), bot.chips + bot.currentBet);
       if (target >= gs.currentBet + gs.minRaise) return { action: 'raise', amount: target };
       return { action: 'call' };
     }
@@ -151,7 +152,9 @@ export function decideBotAction(
   const pot = gs.pot;
   const stackRatio = bot.chips / room.startingChips;
 
-  if (stackRatio < 0.12 && handRank >= 1) return { action: 'all-in' };
+  // Short stack post-flop shove — require much stronger hands for non-hard bots
+  const postFlopAllinThreshold = difficulty === 'hard' ? 2 : difficulty === 'medium' ? 5 : 7;
+  if (stackRatio < 0.10 && handRank >= postFlopAllinThreshold) return { action: 'all-in' };
 
   if (handRank >= 6) {
     // Full house+: always aggressive
@@ -160,8 +163,8 @@ export function decideBotAction(
       if (bet >= gs.currentBet + gs.minRaise) return { action: 'raise', amount: bet };
       return { action: 'check' };
     }
-    if (!isPassive || rand < 0.7) {
-      const raise = Math.min(Math.floor(pot * 1.5 + bot.currentBet), bot.chips + bot.currentBet);
+    if (!isPassive || rand < 0.5) {
+      const raise = Math.min(Math.floor(pot * (isAggressive ? 1.0 : 0.6) + bot.currentBet), bot.chips + bot.currentBet);
       if (raise >= gs.currentBet + gs.minRaise) return { action: 'raise', amount: raise };
     }
     return { action: 'call' };
