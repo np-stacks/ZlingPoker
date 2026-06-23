@@ -446,6 +446,7 @@ export function getNameTagOption(id: NameTagId | string): NameTagOption {
 
 export type BackgroundId =
   // Dark (plain & patterned — one merged group)
+  | 'charcoal'
   | 'midnight' | 'abyss' | 'nebula' | 'obsidian' | 'steel' | 'wine' | 'ink'
   | 'cosmos' | 'aurora' | 'velvet' | 'ember' | 'circuit' | 'deco'
   | 'galactic' | 'blood-moon' | 'emerald-depths' | 'midnight-frost'
@@ -483,7 +484,7 @@ export interface ThemeSettings {
 
 export const DEFAULT_THEME: ThemeSettings = {
   mode: 'dark',
-  backgroundId: 'midnight',
+  backgroundId: 'charcoal',
   cardBackId: 'navy',
   feltId: 'green',
 };
@@ -507,6 +508,13 @@ export interface BgOption {
 
 export const BACKGROUND_OPTIONS: BgOption[] = [
   // Dark ────────────────────────────────────────────────────────────────────────
+  {
+    id: 'charcoal',
+    label: 'Charcoal',
+    tag: 'Plain',
+    preview: 'radial-gradient(ellipse at 50% 0%, #2a2b32 0%, #1c1d24 55%, #141518 100%)',
+    body: 'radial-gradient(ellipse at 50% 0%, #2a2b32 0%, #1c1d24 55%, #141518 100%)',
+  },
   {
     id: 'midnight',
     label: 'Midnight',
