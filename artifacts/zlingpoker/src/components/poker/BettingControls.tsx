@@ -177,7 +177,7 @@ export function BettingControls() {
     }
   }, [gameState?.currentPlayerSeatIndex]);
 
-  const emptyBar = <div className="relative shrink-0 z-50 h-12 border-t border-white/5" style={{ background: 'var(--ui-bottom-bar)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }} />;
+  const emptyBar = <div className="relative shrink-0 z-50 h-16 border-t border-white/5" style={{ background: 'var(--ui-bottom-bar)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }} />;
 
   if (!roomState || !gameState || !me || !isSeated) return emptyBar;
 
@@ -325,8 +325,8 @@ export function BettingControls() {
           )}
         </AnimatePresence>
 
-        {/* Compact bottom bar */}
-        <div className="relative h-10 flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 border-t border-white/8 flex-wrap">
+        {/* Bottom action bar */}
+        <div className="relative h-16 flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-4 border-t border-white/8 flex-wrap">
 
           {/* Pause button — host only, visible while game is playing */}
           {isHost && isPlaying && (
@@ -342,7 +342,7 @@ export function BettingControls() {
                 });
               }}
               title={pendingPause ? 'Pause queued' : 'Pause after this hand'}
-              className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-7 h-7 rounded-lg transition-all shrink-0"
+              className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-lg transition-all shrink-0"
               style={{
                 background: pendingPause ? 'rgba(251,191,36,0.18)' : 'rgba(255,255,255,0.06)',
                 border: pendingPause ? '1px solid rgba(251,191,36,0.45)' : '1px solid rgba(255,255,255,0.12)',
@@ -359,26 +359,26 @@ export function BettingControls() {
 
           {/* ── AFK indicator bar ── */}
           {isAfk && (
-            <span className="text-[11px] text-orange-400/70 italic">You're away — return using the Away button above</span>
+            <span className="text-sm text-orange-400/70 italic">You're away — return using the Away button above</span>
           )}
 
           {/* ── ACTIVE TURN ── */}
           {isMyTurn && !isShowdown && !isAfk && (
             <>
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0" />
 
               {foldWarning ? (
                 <>
-                  <span className="text-[10px] text-yellow-400/80 shrink-0">Check is free — fold anyway?</span>
+                  <span className="text-[13px] text-yellow-400/80 shrink-0">Check is free — fold anyway?</span>
                   <button
                     onClick={() => { playClickSound(); setFoldWarning(false); handleAction('fold'); }}
-                    className="h-8 px-3 rounded-lg text-xs font-bold border border-red-500/50 text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-colors shrink-0"
+                    className="h-10 px-4 rounded-lg text-[13px] font-bold border border-red-500/50 text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-colors shrink-0"
                   >
                     Yes, Fold
                   </button>
                   <button
                     onClick={() => { playClickSound(); setFoldWarning(false); }}
-                    className="h-8 px-3 rounded-lg text-xs font-bold border border-white/15 text-white/50 hover:text-white/80 transition-colors shrink-0"
+                    className="h-10 px-4 rounded-lg text-[13px] font-bold border border-white/15 text-white/50 hover:text-white/80 transition-colors shrink-0"
                   >
                     Cancel
                   </button>
@@ -386,7 +386,7 @@ export function BettingControls() {
               ) : (
                 <button
                   onClick={() => { playClickSound(); if (canCheck) { setFoldWarning(true); } else { handleAction('fold'); } }}
-                  className="h-6 px-2 rounded-lg text-[10px] font-bold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
+                  className="h-10 px-4 rounded-lg text-[13px] font-bold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
                 >
                   Fold
                 </button>
@@ -394,7 +394,7 @@ export function BettingControls() {
 
               <button
                 onClick={() => { playClickSound(); handleAction(canCheck ? 'check' : 'call'); }}
-                className="h-6 px-2.5 sm:px-3 rounded-lg text-[10px] font-bold transition-colors shrink-0"
+                className="h-10 px-4 sm:px-5 rounded-lg text-[13px] font-bold transition-colors shrink-0"
                 style={{ background: 'linear-gradient(135deg,#00d4ff,#0ea5e9)', color: '#000' }}
               >
                 {canCheck ? 'Check' : `Call $${amountToCall.toLocaleString()}`}
@@ -410,7 +410,7 @@ export function BettingControls() {
                       setRaiseOpen(true);
                     }
                   }}
-                  className="h-6 px-2 rounded-lg text-[10px] font-bold transition-colors border shrink-0"
+                  className="h-10 px-4 rounded-lg text-[13px] font-bold transition-colors border shrink-0"
                   style={{
                     background: raiseOpen ? 'linear-gradient(135deg,#7c3aed,#6d28d9)' : 'rgba(124,58,237,0.15)',
                     borderColor: 'rgba(124,58,237,0.45)',
@@ -424,14 +424,14 @@ export function BettingControls() {
               {raiseOpen && (
                 <button
                   onClick={() => { playClickSound(); setRaiseOpen(false); }}
-                  className="h-6 w-6 flex items-center justify-center rounded text-white/30 hover:text-white/60 text-[10px] shrink-0"
+                  className="h-10 w-10 flex items-center justify-center rounded text-white/30 hover:text-white/60 text-[13px] shrink-0"
                 >
                   ✕
                 </button>
               )}
 
               <span
-                className="ml-0.5 text-[10px] font-mono font-bold shrink-0 tabular-nums"
+                className="ml-1 text-[13px] font-mono font-bold shrink-0 tabular-nums"
                 style={{ color: timerColor }}
               >
                 {Math.ceil(timeLeft)}s
@@ -443,7 +443,7 @@ export function BettingControls() {
           {/* ── WAITING (pre-actions) ── */}
           {!isMyTurn && !isShowdown && me && !me.folded && !me.allIn && !isAfk && (
             <>
-              <span className="text-[10px] text-white/25 uppercase tracking-widest shrink-0">Pre-select:</span>
+              <span className="text-[13px] text-white/25 uppercase tracking-widest shrink-0">Pre-select:</span>
               {(['fold', canCheck ? 'check' : 'call'] as const).map((id) => {
                 const label = id === 'fold' ? 'Fold' : canCheck ? 'Check' : `Call $${amountToCall.toLocaleString()}`;
                 const active = preAction === id || (id !== 'fold' && ((canCheck && preAction === 'check') || (!canCheck && preAction === 'call')));
@@ -452,7 +452,7 @@ export function BettingControls() {
                     key={id}
                     onClick={() => setPreAction(active ? null : (id === 'fold' ? 'fold' : canCheck ? 'check' : 'call'))}
                     className={cn(
-                      'h-6 px-2 rounded text-[10px] font-bold border transition-colors shrink-0',
+                      'h-10 px-4 rounded text-[13px] font-bold border transition-colors shrink-0',
                       active
                         ? id === 'fold'
                           ? 'bg-red-500/20 border-red-500/50 text-red-300'
@@ -469,19 +469,19 @@ export function BettingControls() {
 
           {/* ── FOLDED mid-hand ── */}
           {!isMyTurn && !isShowdown && me?.folded && (
-            <span className="text-[11px] text-white/25 italic">You folded — watching the hand…</span>
+            <span className="text-[13px] text-white/25 italic">You folded — watching the hand…</span>
           )}
 
           {/* ── ALL-IN waiting ── */}
           {!isShowdown && me?.allIn && !me?.folded && (
-            <span className="text-[11px] text-yellow-400/60 italic">All-in — waiting for showdown…</span>
+            <span className="text-[13px] text-yellow-400/60 italic">All-in — waiting for showdown…</span>
           )}
 
           {/* ── SHOWDOWN ── */}
           {isShowdown && me && !me.folded && !me.showCards && (
             <button
               onClick={() => { playClickSound(); handleShowCards(); }}
-              className="h-6 px-3 rounded-lg text-[10px] font-bold shrink-0"
+              className="h-10 px-5 rounded-lg text-[13px] font-bold shrink-0"
               style={{ background: 'linear-gradient(135deg,#00d4ff,#0ea5e9)', color: '#000' }}
             >
               Show Cards
@@ -489,7 +489,7 @@ export function BettingControls() {
           )}
 
           {isShowdown && handResultTimestamp && (
-            <span className="text-[11px] font-mono font-bold shrink-0 tabular-nums" style={{ color: '#a78bfa' }}>
+            <span className="text-[13px] font-mono font-bold shrink-0 tabular-nums" style={{ color: '#a78bfa' }}>
               Next hand in {Math.ceil(showdownSecsLeft)}s
             </span>
           )}
@@ -497,7 +497,7 @@ export function BettingControls() {
           {isShowdown && me?.folded && !me.showCards && (
             <button
               onClick={() => { playClickSound(); socket?.emit('show-cards'); }}
-              className="h-8 px-4 rounded-lg text-xs font-bold shrink-0 border border-white/20 text-white/50 hover:text-white/80 hover:border-white/35 transition-colors"
+              className="h-10 px-5 rounded-lg text-[13px] font-bold shrink-0 border border-white/20 text-white/50 hover:text-white/80 hover:border-white/35 transition-colors"
             >
               Show Cards
             </button>

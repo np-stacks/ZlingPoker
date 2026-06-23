@@ -386,7 +386,7 @@ export function PlayerSeat({
           )}
           style={{
             ...((): React.CSSProperties => {
-              if (showActive) return { background: 'var(--ui-seat-active-bg)' };
+              if (showActive) return { background: 'var(--ui-seat-active-bg)', backgroundImage: 'none', backgroundSize: 'auto' };
               if (isAFK) return {};
               if (ntOption) {
                 const bgIsImg = ntOption.background.includes('gradient') || ntOption.background.startsWith('url(');

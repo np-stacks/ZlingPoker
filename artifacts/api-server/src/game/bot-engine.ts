@@ -74,9 +74,9 @@ export function decideBotAction(
 
   if (difficulty === 'easy') {
     isAggressive = false;
-    isPassive = seed % 10 <= 5; // 60% passive
-    bluffRate = 0.04;
-    strengthPenalty = 2; // easy bots undervalue their hands
+    isPassive = seed % 10 <= 7; // 80% passive
+    bluffRate = 0.03;
+    strengthPenalty = 3; // easy bots heavily undervalue their hands
   } else if (difficulty === 'hard') {
     isAggressive = seed % 10 >= 5; // 50% aggressive
     isPassive = seed % 10 <= 1;
@@ -84,17 +84,17 @@ export function decideBotAction(
     strengthPenalty = 0;
   } else {
     // medium (default)
-    isAggressive = seed % 10 >= 7;
-    isPassive = seed % 10 <= 2;
-    bluffRate = 0.11;
-    strengthPenalty = 0;
+    isAggressive = seed % 10 >= 8; // 20% aggressive
+    isPassive = seed % 10 <= 3;   // 40% passive
+    bluffRate = 0.07;
+    strengthPenalty = 1;
   }
 
   const rand = Math.random();
   const bluff = rand < bluffRate;
 
-  // Easy bots fold more often when facing a raise — but only occasionally, not every hand
-  if (difficulty === 'easy' && !canCheck && rand < 0.12) return { action: 'fold' };
+  // Easy bots fold more often when facing a raise
+  if (difficulty === 'easy' && !canCheck && rand < 0.22) return { action: 'fold' };
 
   // ── PRE-FLOP ────────────────────────────────────────────────────────────
   if (gs.phase === 'preflop') {
@@ -112,7 +112,7 @@ export function decideBotAction(
     }
 
     if (strength >= 7) {
-      if (rand < (isAggressive ? 0.75 : 0.5)) {
+      if (rand < (isAggressive ? 0.75 : (difficulty === 'easy' ? 0.25 : 0.45))) {
         const target = Math.min(Math.floor(gs.currentBet * 2.5), bot.chips + bot.currentBet);
         if (target >= gs.currentBet + gs.minRaise) return { action: 'raise', amount: target };
       }
@@ -126,7 +126,7 @@ export function decideBotAction(
       }
       const callRatio = toCall / Math.max(bot.chips, 1);
       // Call if it's cheap relative to stack, or always when free
-      if (callRatio < 0.4 || canCheck) return canCheck ? { action: 'check' } : { action: 'call' };
+      if (callRatio < (difficulty === 'easy' ? 0.2 : 0.38) || canCheck) return canCheck ? { action: 'check' } : { action: 'call' };
       return { action: 'fold' };
     }
 
@@ -177,8 +177,9 @@ export function decideBotAction(
       return { action: 'check' };
     }
     const potOdds = toCall / (pot + toCall);
-    if (potOdds < 0.35) return { action: 'call' };
-    if (rand < 0.35) return { action: 'call' };
+    const potOddsThreshold = difficulty === 'easy' ? 0.22 : difficulty === 'hard' ? 0.38 : 0.30;
+    if (potOdds < potOddsThreshold) return { action: 'call' };
+    if (rand < (difficulty === 'easy' ? 0.18 : difficulty === 'hard' ? 0.38 : 0.28)) return { action: 'call' };
     return { action: 'fold' };
   }
 
@@ -186,7 +187,7 @@ export function decideBotAction(
     // One pair: cautious
     if (canCheck) return { action: 'check' };
     const potOdds = toCall / (pot + toCall);
-    if (potOdds < 0.22) return { action: 'call' };
+    if (potOdds < (difficulty === 'easy' ? 0.12 : difficulty === 'hard' ? 0.25 : 0.18)) return { action: 'call' };
     if (bluff) return { action: 'call' };
     return { action: 'fold' };
   }

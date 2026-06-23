@@ -234,13 +234,21 @@ function FeltSwatch({ opt, selected, onSelect }: {
 }
 
 const NT_GROUP_STYLE: Record<string, { text: string; divider: string }> = {
-  Default: { text: 'rgba(255,255,255,0.4)',    divider: 'rgba(255,255,255,0.08)' },
-  Pattern: { text: 'rgba(255,120,170,0.85)',   divider: 'rgba(255,120,170,0.14)' },
+  Default:  { text: 'rgba(255,255,255,0.4)',    divider: 'rgba(255,255,255,0.08)' },
+  Classic:  { text: 'rgba(200,170,255,0.85)',   divider: 'rgba(200,170,255,0.14)' },
+  Nature:   { text: 'rgba(80,220,140,0.85)',    divider: 'rgba(80,220,140,0.14)'  },
+  World:    { text: 'rgba(255,200,80,0.85)',     divider: 'rgba(255,200,80,0.14)'  },
+  Material: { text: 'rgba(200,200,220,0.85)',   divider: 'rgba(200,200,220,0.14)' },
+  Themed:   { text: 'rgba(255,120,170,0.85)',   divider: 'rgba(255,120,170,0.14)' },
 };
 
 const NT_GROUPS: { tag: string; label: string }[] = [
-  { tag: 'Default', label: 'Default' },
-  { tag: 'Pattern', label: 'Patterns' },
+  { tag: 'Default',  label: 'Default'  },
+  { tag: 'Classic',  label: 'Classic'  },
+  { tag: 'Nature',   label: 'Nature'   },
+  { tag: 'World',    label: 'World'    },
+  { tag: 'Material', label: 'Material' },
+  { tag: 'Themed',   label: 'Themed'   },
 ];
 
 function NameTagSwatch({ opt, selected, onSelect }: {

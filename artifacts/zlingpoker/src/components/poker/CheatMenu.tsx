@@ -21,9 +21,22 @@ const SUIT_SYM: Record<string, string> = { spades:'♠', hearts:'♥', diamonds:
 const SUIT_COLOR: Record<string, string> = {
   spades: '#e2e8f0', hearts: '#f87171', diamonds: '#f87171', clubs: '#e2e8f0', joker: '#a78bfa',
 };
-const HAND_RANKINGS = [
+const HAND_RANKINGS_REGULAR = [
   'Royal Flush','Straight Flush','Four of a Kind','Full House',
   'Flush','Straight','Three of a Kind','Two Pair','One Pair','High Card',
+];
+const HAND_RANKINGS_JOKER = [
+  'Five of a Kind',
+  'Royal Flush','Straight Flush','Four of a Kind','Full House',
+  'Flush','Straight','Three of a Kind','Two Pair','One Pair','High Card',
+];
+const HAND_RANKINGS_INFINITE = [
+  'Six of a Kind',
+  'Flush Five','Flush House','Five of a Kind','Flush Four',
+  'Royal Flush','Straight Flush',
+  'Flush Three','Four of a Kind','Full House',
+  'Two Flush Pair','Flush','Straight',
+  'Flush Pair','Castle','Three of a Kind','Two Pair','One Pair','High Card',
 ];
 
 const DARK_SELECT: React.CSSProperties = { backgroundColor: '#111827', color: '#f3f4f6' };
@@ -82,12 +95,14 @@ function CardPicker({
   onToggle,
   usedKeys,
   deckType = 'regular',
+  externalJokerCount: externalJokerCountProp,
 }: {
   selectedKeys: Set<string>;
   maxSelect: number;
   onToggle: (c: CardSpec) => void;
   usedKeys?: Set<string>;
   deckType?: DeckType;
+  externalJokerCount?: number;
 }) {
   const isInfinite = deckType === 'infinite';
   const showJokers = deckType === 'jokers' || deckType === 'infinite';
@@ -138,7 +153,9 @@ function CardPicker({
         const key = cardKey(c);
         const isSelected = selectedKeys.has(key);
         const maxJokers = isInfinite ? 99 : 2;
-        const externalJokerCount = (usedKeys?.has(key) && !isSelected) ? 1 : 0;
+        const externalJokerCount = externalJokerCountProp !== undefined
+          ? externalJokerCountProp
+          : ((usedKeys?.has(key) && !isSelected) ? 1 : 0);
         const isExternallyUsed = !isInfinite && externalJokerCount >= maxJokers;
         const isFull = !isSelected && selectedKeys.size >= maxSelect;
         const disabled = isFull || isExternallyUsed;
@@ -261,7 +278,7 @@ export function CheatMenu() {
   // Option 2: rankings
   const [rankingAssignments, setRankingAssignments] = useState<RankingAssignment[]>([]);
   const [addingRankPlayer, setAddingRankPlayer] = useState('');
-  const [addingRanking, setAddingRanking] = useState(HAND_RANKINGS[0]);
+  const [addingRanking, setAddingRanking] = useState(HAND_RANKINGS_REGULAR[0]);
 
   const confirmedSlotsRef = useRef(confirmedSlots);
   useEffect(() => { confirmedSlotsRef.current = confirmedSlots; }, [confirmedSlots]);
@@ -540,6 +557,15 @@ export function CheatMenu() {
   const holeUsedKeys = new Set<string>(
     deckType === 'infinite' ? [] : holeAssignments.flatMap(a => a.cards).map(cardKey)
   );
+  const jokerExternalCount = deckType === 'jokers'
+    ? holeAssignments
+        .filter(a => a.playerId !== addingHolePlayer)
+        .reduce((cnt, a) => cnt + a.cards.filter(c => c.rank === 'JOKER').length, 0)
+    : 0;
+  const holePlusCommUsedKeys = new Set<string>([
+    ...holeUsedKeys,
+    ...(deckType !== 'infinite' ? confirmedSlots.filter(Boolean).map(c => cardKey(c!)) : []),
+  ]);
 
   const addHoleAssignment = () => {
     if (!addingHolePlayer || pickingHoleCards.length !== holeCount) return;
@@ -567,11 +593,15 @@ export function CheatMenu() {
   };
 
   // ── Ranking helpers
+  const handRankingsList = deckType === 'jokers' ? HAND_RANKINGS_JOKER
+    : deckType === 'infinite' ? HAND_RANKINGS_INFINITE
+    : HAND_RANKINGS_REGULAR;
+  const effectiveRanking = handRankingsList.includes(addingRanking) ? addingRanking : handRankingsList[0];
   const addRankingAssignment = () => {
     if (!addingRankPlayer || rankingsIncompatible) return;
     setRankingAssignments(prev => [
       ...prev.filter(a => a.playerId !== addingRankPlayer),
-      { playerId: addingRankPlayer, ranking: addingRanking },
+      { playerId: addingRankPlayer, ranking: effectiveRanking },
     ]);
     setAddingRankPlayer('');
   };
@@ -1074,9 +1104,10 @@ export function CheatMenu() {
                       <CardPicker
                         selectedKeys={new Set(pickingHoleCards.map(cardKey))}
                         maxSelect={holeCount}
-                        usedKeys={holeUsedKeys}
+                        usedKeys={holePlusCommUsedKeys}
                         onToggle={toggleHolePickCard}
                         deckType={deckType}
+                        externalJokerCount={jokerExternalCount}
                       />
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {pickingHoleCards.map((c, i) => (
@@ -1160,12 +1191,12 @@ export function CheatMenu() {
                         ))}
                       </select>
                       <select
-                        value={addingRanking}
+                        value={effectiveRanking}
                         onChange={e => setAddingRanking(e.target.value)}
                         className="flex-1 text-[11px] rounded-lg px-2 py-1.5 border border-white/10 outline-none focus:border-purple-500/50"
                         style={DARK_SELECT}
                       >
-                        {HAND_RANKINGS.map(r => (
+                        {handRankingsList.map(r => (
                           <option key={r} value={r} style={DARK_OPTION}>{r}</option>
                         ))}
                       </select>
