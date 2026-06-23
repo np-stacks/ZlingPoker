@@ -52,14 +52,14 @@ function BgSwatch({ opt, selected, onSelect }: {
           const isGrad = opt.preview.includes('gradient');
           if (opt.previewImage) {
             return {
-              width: 56, height: 37,
+              width: 68, height: 44,
               ...(isGrad
                 ? { backgroundImage: `${opt.previewImage}, ${opt.preview}`, backgroundSize: opt.previewSize ? `${opt.previewSize}, auto` : '' }
                 : { backgroundColor: opt.preview, backgroundImage: opt.previewImage, backgroundSize: opt.previewSize ?? '' }),
             };
           }
           return {
-            width: 56, height: 37,
+            width: 68, height: 44,
             ...(isGrad ? { backgroundImage: opt.preview } : { backgroundColor: opt.preview }),
           };
         })()}
@@ -71,8 +71,8 @@ function BgSwatch({ opt, selected, onSelect }: {
         )}
       </div>
       <span
-        className="text-[9px] font-bold uppercase tracking-wide leading-none"
-        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)' }}
+        className="text-[9px] font-bold uppercase tracking-wide leading-none text-center"
+        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)', maxWidth: 72 }}
       >
         {opt.label}
       </span>
@@ -102,8 +102,8 @@ function CardBackSwatch({ opt, selected, onSelect }: {
       <div
         className="rounded-md relative overflow-hidden"
         style={{
-          width: 34,
-          height: 51,
+          width: 42,
+          height: 62,
           background: s.background,
           border: `1.5px solid ${s.borderColor}`,
           flexShrink: 0,
@@ -178,9 +178,9 @@ function FeltSwatch({ opt, selected, onSelect }: {
     >
       <div
         style={{
-          width: 58,
-          height: 36,
-          borderRadius: 18,
+          width: 70,
+          height: 44,
+          borderRadius: 22,
           position: 'relative',
           overflow: 'hidden',
           border: `3px solid ${opt.rail}`,
@@ -197,7 +197,7 @@ function FeltSwatch({ opt, selected, onSelect }: {
         <div style={{
           position: 'absolute',
           inset: 2,
-          borderRadius: 12,
+          borderRadius: 16,
           border: `1px solid ${opt.innerBorder}`,
           pointerEvents: 'none',
         }} />
@@ -225,7 +225,7 @@ function FeltSwatch({ opt, selected, onSelect }: {
       </div>
       <span
         className="text-[9px] font-bold uppercase tracking-wide leading-none text-center"
-        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)', maxWidth: 58 }}
+        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)', maxWidth: 74 }}
       >
         {opt.label}
       </span>
@@ -273,8 +273,8 @@ function NameTagSwatch({ opt, selected, onSelect }: {
     >
       <div
         style={{
-          width: 60,
-          height: 34,
+          width: 80,
+          height: 44,
           position: 'relative',
           overflow: 'hidden',
           clipPath: opt.clipPath,
@@ -318,7 +318,7 @@ function NameTagSwatch({ opt, selected, onSelect }: {
       </div>
       <span
         className="text-[9px] font-bold uppercase tracking-wide leading-none text-center"
-        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)', maxWidth: 64 }}
+        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)', maxWidth: 84 }}
       >
         {opt.label}
       </span>
@@ -382,7 +382,7 @@ export function ThemePanel({ open, onClose }: ThemePanelProps) {
             transition={{ duration: 0.22, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="fixed top-0 right-0 bottom-0 z-[60] flex flex-col border-l shadow-2xl"
             style={{
-              width: 300,
+              width: 360,
               background: 'var(--ui-panel-modal)',
               borderColor: 'var(--ui-border)',
             }}
@@ -394,16 +394,6 @@ export function ThemePanel({ open, onClose }: ThemePanelProps) {
                 <span className="text-lg select-none">🎨</span>
                 <span className="font-black text-sm uppercase tracking-widest" style={{ color: 'var(--ui-text)' }}>Themes</span>
               </div>
-              {isLocalOnly && (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.3)' }}>
-                  local only
-                </span>
-              )}
-              {!isLocalOnly && (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(0,212,255,0.08)', color: 'rgba(0,212,255,0.6)' }}>
-                  visible to others
-                </span>
-              )}
               <button
                 onClick={onClose}
                 className="ml-auto w-6 h-6 rounded-lg flex items-center justify-center transition-colors hover:bg-white/10"
@@ -414,12 +404,12 @@ export function ThemePanel({ open, onClose }: ThemePanelProps) {
             </div>
 
             {/* Category tabs */}
-            <div className="flex gap-1 px-3 py-2.5 border-b shrink-0" style={{ borderColor: 'var(--ui-divider)' }}>
+            <div className="flex gap-1 px-4 py-2.5 border-b shrink-0" style={{ borderColor: 'var(--ui-divider)' }}>
               {CATEGORIES.map(cat => (
                 <button
                   key={cat.id}
                   onClick={() => setCategory(cat.id)}
-                  className="flex-1 py-2 rounded-lg text-[10px] font-bold uppercase tracking-normal transition-all"
+                  className="flex-1 py-1.5 rounded-lg text-[9px] font-bold uppercase tracking-wide transition-all"
                   style={
                     category === cat.id
                       ? { background: 'rgba(0,212,255,0.15)', color: '#00d4ff', outline: '1px solid rgba(0,212,255,0.3)' }
