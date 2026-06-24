@@ -57,7 +57,7 @@ export const NAME_TAG_OPTIONS: NameTagOption[] = [
   {
     id: 'marble',
     label: 'Marble',
-    tag: 'Classic',
+    tag: 'Material',
     background: 'linear-gradient(135deg, #e8e4e0 0%, #d0ccc8 40%, #e8e4e0 60%, #c8c4c0 100%)',
     backgroundPattern: 'repeating-linear-gradient(70deg, rgba(80,70,60,0.08) 0px, rgba(80,70,60,0.08) 1px, transparent 1px, transparent 18px), repeating-linear-gradient(40deg, rgba(60,50,40,0.06) 0px, rgba(60,50,40,0.06) 1px, transparent 1px, transparent 22px)',
     borderColor: 'rgba(120,100,80,0.5)',
@@ -80,7 +80,7 @@ export const NAME_TAG_OPTIONS: NameTagOption[] = [
   {
     id: 'gold-foil',
     label: 'Gold Foil',
-    tag: 'Classic',
+    tag: 'Material',
     background: 'linear-gradient(135deg, #b8860b 0%, #daa520 20%, #ffd700 40%, #daa520 60%, #b8860b 80%, #ffd700 100%)',
     backgroundPattern: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0px, rgba(255,255,255,0.12) 1px, transparent 1px, transparent 8px)',
     borderColor: 'rgba(255,230,100,0.7)',
