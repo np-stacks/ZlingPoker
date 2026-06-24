@@ -586,7 +586,10 @@ export type CardBackId =
   | 'violet' | 'slate' | 'amber' | 'teal'
   | 'wheel' | 'harlequin' | 'deco' | 'cosmos'
   | 'waves' | 'chevron' | 'hex' | 'sunburst' | 'rings' | 'tartan'
-  | 'circuit' | 'platinum' | 'rose-gold' | 'sapphire' | 'marble' | 'gemstone' | 'filigree' | 'brocade';
+  | 'circuit' | 'platinum' | 'rose-gold' | 'sapphire' | 'marble' | 'gemstone' | 'filigree' | 'brocade'
+  | 'inferno' | 'ghost'
+  | 'matrix' | 'vaporwave' | 'nuclear' | 'sakura' | 'arctic-ice' | 'neon-grid' | 'deep-space'
+  | 'obsidian' | 'dragon-scale' | 'holographic';
 
 export interface ThemeSettings {
   mode: LightDark;
@@ -1584,6 +1587,167 @@ export const CARD_BACK_OPTIONS: CardBackOption[] = [
       patternSize: '34px 34px',
       glyphOpacity: 0.28,
       glyphColor: 'rgba(240,170,195,1)',
+    },
+  },
+  // Classic additions ─────────────────────────────────────────────────────────
+  {
+    id: 'inferno',
+    label: 'Inferno',
+    tag: 'Classic',
+    style: {
+      background: 'linear-gradient(135deg, #1a0000 0%, #5a0a00 30%, #c43a00 62%, #1a0500 100%)',
+      borderColor: 'rgba(255,100,0,0.5)',
+      innerBorderColor: 'rgba(255,100,0,0.22)',
+      patternImage: 'repeating-linear-gradient(45deg, rgba(255,80,0,0.1) 0px, rgba(255,80,0,0.1) 1px, transparent 1px, transparent 8px)',
+      glyphOpacity: 0.25,
+      glyphColor: 'rgba(255,160,60,1)',
+    },
+  },
+  {
+    id: 'ghost',
+    label: 'Ghost',
+    tag: 'Classic',
+    style: {
+      background: 'linear-gradient(135deg, #0e0e1c 0%, #1e1e3c 50%, #0a0a14 100%)',
+      borderColor: 'rgba(200,200,255,0.3)',
+      innerBorderColor: 'rgba(200,200,255,0.14)',
+      patternImage: 'radial-gradient(ellipse at 50% 50%, rgba(180,180,255,0.12) 0%, transparent 60%), repeating-linear-gradient(45deg, rgba(200,200,255,0.05) 0px, rgba(200,200,255,0.05) 1px, transparent 1px, transparent 8px)',
+      glyphOpacity: 0.22,
+      glyphColor: 'rgba(220,220,255,1)',
+    },
+  },
+  // Pattern (themed) ──────────────────────────────────────────────────────────
+  {
+    id: 'matrix',
+    label: 'Matrix',
+    tag: 'Pattern',
+    style: {
+      background: 'linear-gradient(180deg, #000800 0%, #001200 50%, #000800 100%)',
+      borderColor: 'rgba(0,255,65,0.65)',
+      innerBorderColor: 'rgba(0,255,65,0.26)',
+      patternImage: 'repeating-linear-gradient(180deg, rgba(0,255,65,0.22) 0px, rgba(0,255,65,0.22) 1px, transparent 1px, transparent 5px), repeating-linear-gradient(90deg, rgba(0,200,50,0.06) 0px, rgba(0,200,50,0.06) 1px, transparent 1px, transparent 8px)',
+      glyphOpacity: 0.3,
+      glyphColor: 'rgba(0,255,65,1)',
+    },
+  },
+  {
+    id: 'vaporwave',
+    label: 'Vaporwave',
+    tag: 'Pattern',
+    style: {
+      background: 'linear-gradient(180deg, #0d0020 0%, #3d0060 40%, #8b0060 70%, #d01060 100%)',
+      borderColor: 'rgba(255,40,220,0.62)',
+      innerBorderColor: 'rgba(255,40,220,0.26)',
+      patternImage: 'repeating-linear-gradient(90deg, rgba(255,100,255,0.13) 0px, rgba(255,100,255,0.13) 1px, transparent 1px, transparent 10px), repeating-linear-gradient(0deg, rgba(255,100,255,0.09) 0px, rgba(255,100,255,0.09) 1px, transparent 1px, transparent 8px)',
+      glyphOpacity: 0.28,
+      glyphColor: 'rgba(255,130,255,1)',
+    },
+  },
+  {
+    id: 'nuclear',
+    label: 'Nuclear',
+    tag: 'Pattern',
+    style: {
+      background: 'linear-gradient(135deg, #020800 0%, #041400 50%, #020800 100%)',
+      borderColor: 'rgba(140,255,0,0.72)',
+      innerBorderColor: 'rgba(140,255,0,0.28)',
+      patternImage: 'radial-gradient(circle at 50% 50%, rgba(120,255,0,0.2) 0%, transparent 58%), repeating-linear-gradient(0deg, rgba(80,255,0,0.09) 0px, rgba(80,255,0,0.09) 1px, transparent 1px, transparent 6px), repeating-linear-gradient(90deg, rgba(80,255,0,0.09) 0px, rgba(80,255,0,0.09) 1px, transparent 1px, transparent 6px)',
+      glyphOpacity: 0.32,
+      glyphColor: 'rgba(160,255,0,1)',
+    },
+  },
+  {
+    id: 'sakura',
+    label: 'Sakura',
+    tag: 'Pattern',
+    style: {
+      background: 'linear-gradient(135deg, #1a0818 0%, #2e1028 55%, #140610 100%)',
+      borderColor: 'rgba(255,120,170,0.52)',
+      innerBorderColor: 'rgba(255,120,170,0.22)',
+      patternImage: 'radial-gradient(ellipse at 30% 40%, rgba(255,140,180,0.2) 0%, transparent 46%), radial-gradient(ellipse at 70% 60%, rgba(255,100,160,0.15) 0%, transparent 40%), repeating-linear-gradient(135deg, rgba(255,120,170,0.07) 0px, rgba(255,120,170,0.07) 1px, transparent 1px, transparent 12px)',
+      glyphOpacity: 0.26,
+      glyphColor: 'rgba(255,160,200,1)',
+    },
+  },
+  {
+    id: 'arctic-ice',
+    label: 'Arctic Ice',
+    tag: 'Pattern',
+    style: {
+      background: 'linear-gradient(135deg, #060e1c 0%, #0c1c30 55%, #040a14 100%)',
+      borderColor: 'rgba(140,215,255,0.58)',
+      innerBorderColor: 'rgba(140,215,255,0.24)',
+      patternImage: 'repeating-linear-gradient(60deg, rgba(180,230,255,0.1) 0px, rgba(180,230,255,0.1) 1px, transparent 1px, transparent 12px), repeating-linear-gradient(-60deg, rgba(150,215,255,0.1) 0px, rgba(150,215,255,0.1) 1px, transparent 1px, transparent 12px), repeating-linear-gradient(0deg, rgba(120,200,255,0.06) 0px, rgba(120,200,255,0.06) 1px, transparent 1px, transparent 10px)',
+      glyphOpacity: 0.26,
+      glyphColor: 'rgba(180,230,255,1)',
+    },
+  },
+  {
+    id: 'neon-grid',
+    label: 'Neon Grid',
+    tag: 'Pattern',
+    style: {
+      background: 'linear-gradient(135deg, #03001a 0%, #07003a 50%, #020018 100%)',
+      borderColor: 'rgba(0,255,200,0.58)',
+      innerBorderColor: 'rgba(0,255,200,0.22)',
+      patternImage: 'repeating-linear-gradient(45deg, rgba(0,255,200,0.12) 0px, rgba(0,255,200,0.12) 1px, transparent 1px, transparent 8px), repeating-linear-gradient(-45deg, rgba(255,0,200,0.09) 0px, rgba(255,0,200,0.09) 1px, transparent 1px, transparent 8px)',
+      glyphOpacity: 0.28,
+      glyphColor: 'rgba(0,255,220,1)',
+    },
+  },
+  {
+    id: 'deep-space',
+    label: 'Deep Space',
+    tag: 'Pattern',
+    style: {
+      background: 'linear-gradient(135deg, #030018 0%, #08004a 40%, #030030 68%, #020018 100%)',
+      borderColor: 'rgba(120,80,255,0.62)',
+      innerBorderColor: 'rgba(120,80,255,0.26)',
+      patternImage: 'radial-gradient(ellipse at 25% 35%, rgba(100,60,255,0.28) 0%, transparent 45%), radial-gradient(ellipse at 78% 65%, rgba(255,60,180,0.2) 0%, transparent 40%), radial-gradient(circle, rgba(255,255,255,0.55) 0.5px, transparent 0.5px)',
+      patternSize: 'auto, auto, 15px 15px',
+      glyphOpacity: 0.26,
+      glyphColor: 'rgba(180,140,255,1)',
+    },
+  },
+  // Luxury additions ──────────────────────────────────────────────────────────
+  {
+    id: 'obsidian',
+    label: 'Obsidian',
+    tag: 'Luxury',
+    style: {
+      background: 'linear-gradient(135deg, #080808 0%, #161616 35%, #0c0c0c 60%, #1e1e1e 80%, #080808 100%)',
+      borderColor: 'rgba(110,80,160,0.58)',
+      innerBorderColor: 'rgba(110,80,160,0.24)',
+      patternImage: 'repeating-linear-gradient(72deg, rgba(120,80,200,0.09) 0px, rgba(120,80,200,0.09) 1px, transparent 1px, transparent 16px), repeating-linear-gradient(144deg, rgba(80,60,160,0.07) 0px, rgba(80,60,160,0.07) 1px, transparent 1px, transparent 16px)',
+      glyphOpacity: 0.24,
+      glyphColor: 'rgba(180,150,255,1)',
+    },
+  },
+  {
+    id: 'dragon-scale',
+    label: 'Dragon Scale',
+    tag: 'Luxury',
+    style: {
+      background: 'linear-gradient(135deg, #0c0400 0%, #200800 42%, #3c1400 66%, #1c0800 100%)',
+      borderColor: 'rgba(255,120,0,0.55)',
+      innerBorderColor: 'rgba(255,120,0,0.24)',
+      patternImage: 'repeating-linear-gradient(60deg, rgba(220,80,0,0.18) 0px, rgba(220,80,0,0.18) 1px, transparent 1px, transparent 10px), repeating-linear-gradient(-60deg, rgba(200,60,0,0.14) 0px, rgba(200,60,0,0.14) 1px, transparent 1px, transparent 10px), repeating-conic-gradient(rgba(255,100,0,0.14) 0deg 30deg, rgba(180,50,0,0.08) 30deg 60deg)',
+      patternSize: 'auto, auto, 20px 20px',
+      glyphOpacity: 0.32,
+      glyphColor: 'rgba(255,160,60,1)',
+    },
+  },
+  {
+    id: 'holographic',
+    label: 'Holographic',
+    tag: 'Luxury',
+    style: {
+      background: 'linear-gradient(135deg, #0a000a 0%, #10001e 25%, #001418 50%, #200010 75%, #0a000a 100%)',
+      borderColor: 'rgba(255,255,255,0.5)',
+      innerBorderColor: 'rgba(255,255,255,0.2)',
+      patternImage: 'repeating-linear-gradient(60deg, rgba(255,0,200,0.11) 0px, rgba(255,0,200,0.11) 1px, transparent 1px, transparent 8px), repeating-linear-gradient(0deg, rgba(0,255,200,0.11) 0px, rgba(0,255,200,0.11) 1px, transparent 1px, transparent 8px), repeating-linear-gradient(-60deg, rgba(100,100,255,0.11) 0px, rgba(100,100,255,0.11) 1px, transparent 1px, transparent 8px)',
+      glyphOpacity: 0.36,
+      glyphColor: 'rgba(255,255,255,1)',
     },
   },
 ];
