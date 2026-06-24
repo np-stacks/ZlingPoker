@@ -12,7 +12,7 @@ export type NameTagId =
   // World
   | 'city' | 'science' | 'vintage' | 'aurora' | 'sunset'
   // Material
-  | 'sapphire-marble' | 'black-marble' | 'carbon' | 'amber' | 'gamestone'
+  | 'sapphire-marble' | 'black-marble' | 'carbon' | 'amber' | 'gamestone' | 'wood'
   // Themed
   | 'harlequin' | 'wizard' | 'dragon' | 'steampunk' | 'royale'
   | 'pirate' | 'moonlit' | 'poison' | 'storm' | 'cosmic' | 'toxic'
@@ -353,6 +353,17 @@ export const NAME_TAG_OPTIONS: NameTagOption[] = [
     textColor: '#e0b0ff',
     chipColor: '#f0d0ff',
     glowColor: 'rgba(180,80,255,0.35)',
+  },
+  {
+    id: 'wood',
+    label: 'Wood',
+    tag: 'Material',
+    background: 'linear-gradient(100deg, #5c3010 0%, #7a4018 12%, #6a3814 24%, #8a4c20 36%, #6e3a16 48%, #7c4418 60%, #5e3212 72%, #8c4e22 84%, #6a3c16 100%)',
+    backgroundPattern: 'repeating-linear-gradient(100deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 1px, transparent 4px, rgba(0,0,0,0.08) 4px, rgba(0,0,0,0.08) 5px, transparent 5px, transparent 9px, rgba(0,0,0,0.12) 9px, rgba(0,0,0,0.12) 10px, transparent 10px, transparent 16px), radial-gradient(ellipse at 50% 50%, rgba(180,100,40,0.12) 0%, transparent 65%)',
+    borderColor: 'rgba(180,110,50,0.7)',
+    textColor: '#f5e0c0',
+    chipColor: '#ffe0a0',
+    glowColor: 'rgba(160,90,30,0.35)',
   },
 
   // ── Themed ──────────────────────────────────────────────────────────────────
