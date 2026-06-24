@@ -10,12 +10,13 @@ export type NameTagId =
   // Nature
   | 'sky' | 'ocean' | 'rain' | 'earth' | 'ice' | 'desert' | 'forest' | 'lava' | 'coral'
   // World
-  | 'road' | 'city' | 'science' | 'vintage' | 'aurora' | 'sunset'
+  | 'city' | 'science' | 'vintage' | 'aurora' | 'sunset'
   // Material
   | 'sapphire-marble' | 'black-marble' | 'carbon' | 'amber' | 'gamestone'
   // Themed
   | 'harlequin' | 'wizard' | 'dragon' | 'steampunk' | 'royale'
-  | 'pirate' | 'moonlit' | 'poison' | 'storm' | 'cosmic' | 'toxic';
+  | 'pirate' | 'moonlit' | 'poison' | 'storm' | 'cosmic' | 'toxic'
+  | 'nuclear' | 'vaporwave' | 'matrix' | 'sakura' | 'deep-space' | 'arctic';
 
 export interface NameTagOption {
   id: NameTagId;
@@ -240,28 +241,15 @@ export const NAME_TAG_OPTIONS: NameTagOption[] = [
 
   // ── World ───────────────────────────────────────────────────────────────────
   {
-    id: 'road',
-    label: 'Road',
-    tag: 'World',
-    background: '#1c1c1c',
-    backgroundPattern: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.88) 0px, rgba(255,255,255,0.88) 8px, transparent 8px, transparent 20px), linear-gradient(180deg, rgba(255,220,0,0.7) 47%, rgba(255,220,0,0.7) 53%, transparent 53%)',
-    backgroundPatternSize: '28px 100%, 100% 100%',
-    borderColor: 'rgba(255,220,0,0.55)',
-    textColor: '#f0f0f0',
-    chipColor: '#ffd700',
-    glowColor: 'rgba(255,200,0,0.18)',
-  },
-  {
     id: 'city',
     label: 'City',
     tag: 'World',
-    background: '#050d1a',
-    backgroundPattern: 'repeating-linear-gradient(0deg, rgba(255,200,80,0.22) 0px, rgba(255,200,80,0.22) 2px, transparent 2px, transparent 12px), repeating-linear-gradient(90deg, rgba(255,200,80,0.22) 0px, rgba(255,200,80,0.22) 2px, transparent 2px, transparent 14px)',
-    backgroundPatternSize: '14px 14px',
-    borderColor: 'rgba(255,200,80,0.4)',
-    textColor: '#ffd060',
-    chipColor: '#fff080',
-    glowColor: 'rgba(255,180,60,0.2)',
+    background: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30'%3E%3Crect width='100' height='30' fill='%23050d1a'/%3E%3Ccircle cx='8' cy='4' r='.5' fill='%23fff' opacity='.5'/%3E%3Ccircle cx='25' cy='3' r='.5' fill='%23fff' opacity='.6'/%3E%3Ccircle cx='42' cy='5' r='.5' fill='%23fff' opacity='.4'/%3E%3Ccircle cx='62' cy='3' r='.5' fill='%23fff' opacity='.6'/%3E%3Ccircle cx='78' cy='5' r='.5' fill='%23fff' opacity='.5'/%3E%3Ccircle cx='91' cy='5' r='2.5' fill='%23ffeaa0' opacity='.75'/%3E%3Ccircle cx='92.5' cy='4.2' r='2' fill='%23050d1a'/%3E%3Crect x='0' y='20' width='10' height='10' fill='%23152030'/%3E%3Crect x='10' y='12' width='9' height='18' fill='%231e2d42'/%3E%3Crect x='19' y='16' width='11' height='14' fill='%23162535'/%3E%3Crect x='30' y='7' width='12' height='23' fill='%23223245'/%3E%3Crect x='42' y='14' width='10' height='16' fill='%231a2838'/%3E%3Crect x='52' y='9' width='13' height='21' fill='%231e2d42'/%3E%3Crect x='65' y='17' width='10' height='13' fill='%23152030'/%3E%3Crect x='75' y='11' width='25' height='19' fill='%231a2838'/%3E%3Crect x='11' y='14' width='2' height='2' fill='%23ffd060' opacity='.9'/%3E%3Crect x='15' y='14' width='2' height='2' fill='%23ffd060' opacity='.7'/%3E%3Crect x='11' y='18' width='2' height='2' fill='%23ffd060' opacity='.8'/%3E%3Crect x='15' y='18' width='2' height='2' fill='%2390ccff' opacity='.7'/%3E%3Crect x='11' y='22' width='2' height='2' fill='%23ffd060' opacity='.6'/%3E%3Crect x='31' y='9' width='2' height='2' fill='%23ffd060' opacity='.9'/%3E%3Crect x='35' y='9' width='2' height='2' fill='%23ffd060' opacity='.7'/%3E%3Crect x='31' y='13' width='2' height='2' fill='%23ffd060' opacity='.8'/%3E%3Crect x='35' y='13' width='2' height='2' fill='%2390ccff' opacity='.8'/%3E%3Crect x='39' y='13' width='2' height='2' fill='%23ffd060' opacity='.6'/%3E%3Crect x='31' y='17' width='2' height='2' fill='%23ffd060' opacity='.7'/%3E%3Crect x='35' y='17' width='2' height='2' fill='%23ffd060' opacity='.5'/%3E%3Crect x='31' y='21' width='2' height='2' fill='%23ffa040' opacity='.7'/%3E%3Crect x='53' y='11' width='2' height='2' fill='%23ffd060' opacity='.9'/%3E%3Crect x='57' y='11' width='2' height='2' fill='%23ffd060' opacity='.7'/%3E%3Crect x='61' y='11' width='2' height='2' fill='%23ffd060' opacity='.8'/%3E%3Crect x='53' y='15' width='2' height='2' fill='%2390ccff' opacity='.8'/%3E%3Crect x='57' y='15' width='2' height='2' fill='%23ffd060' opacity='.6'/%3E%3Crect x='61' y='15' width='2' height='2' fill='%23ffd060' opacity='.7'/%3E%3Crect x='53' y='19' width='2' height='2' fill='%23ffd060' opacity='.5'/%3E%3Crect x='57' y='19' width='2' height='2' fill='%23ffa040' opacity='.7'/%3E%3Crect x='76' y='13' width='2' height='2' fill='%23ffd060' opacity='.9'/%3E%3Crect x='80' y='13' width='2' height='2' fill='%23ffd060' opacity='.7'/%3E%3Crect x='84' y='13' width='2' height='2' fill='%23ffd060' opacity='.8'/%3E%3Crect x='88' y='13' width='2' height='2' fill='%2390ccff' opacity='.7'/%3E%3Crect x='92' y='13' width='2' height='2' fill='%23ffd060' opacity='.6'/%3E%3Crect x='76' y='17' width='2' height='2' fill='%23ffd060' opacity='.8'/%3E%3Crect x='80' y='17' width='2' height='2' fill='%2390ccff' opacity='.8'/%3E%3Crect x='84' y='17' width='2' height='2' fill='%23ffd060' opacity='.6'/%3E%3Crect x='88' y='17' width='2' height='2' fill='%23ffd060' opacity='.7'/%3E%3Crect x='76' y='21' width='2' height='2' fill='%23ffd060' opacity='.7'/%3E%3Crect x='80' y='21' width='2' height='2' fill='%23ffd060' opacity='.5'/%3E%3Crect x='84' y='21' width='2' height='2' fill='%23ffa040' opacity='.6'/%3E%3Crect x='1' y='22' width='2' height='2' fill='%23ffd060' opacity='.7'/%3E%3Crect x='5' y='22' width='2' height='2' fill='%23ffd060' opacity='.6'/%3E%3C/svg%3E\")",
+    backgroundPatternSize: 'cover',
+    borderColor: 'rgba(255,180,60,0.6)',
+    textColor: '#d0e8ff',
+    chipColor: '#ffd060',
+    glowColor: 'rgba(255,160,40,0.45)',
   },
   {
     id: 'science',
@@ -378,6 +366,73 @@ export const NAME_TAG_OPTIONS: NameTagOption[] = [
     textColor: '#80ff00',
     chipColor: '#b8ff60',
     glowColor: 'rgba(80,220,0,0.4)',
+  },
+  {
+    id: 'nuclear',
+    label: 'Nuclear',
+    tag: 'Themed',
+    background: '#020800',
+    backgroundPattern: 'radial-gradient(circle at 50% 50%, rgba(120,255,0,0.28) 0%, rgba(60,200,0,0.12) 35%, transparent 65%), radial-gradient(circle at 50% 50%, rgba(255,255,0,0.06) 0%, transparent 40%), repeating-linear-gradient(0deg, rgba(80,255,0,0.07) 0px, rgba(80,255,0,0.07) 1px, transparent 1px, transparent 5px), repeating-linear-gradient(90deg, rgba(80,255,0,0.07) 0px, rgba(80,255,0,0.07) 1px, transparent 1px, transparent 5px)',
+    borderColor: 'rgba(140,255,0,0.85)',
+    textColor: '#aaff00',
+    chipColor: '#ccff40',
+    glowColor: 'rgba(100,255,0,0.6)',
+  },
+  {
+    id: 'vaporwave',
+    label: 'Vaporwave',
+    tag: 'Themed',
+    background: 'linear-gradient(180deg, #0d0020 0%, #3d0060 35%, #8b0060 65%, #ff1a6e 100%)',
+    backgroundPattern: 'linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.35) 100%), repeating-linear-gradient(90deg, rgba(255,100,255,0.15) 0px, rgba(255,100,255,0.15) 1px, transparent 1px, transparent 10px), repeating-linear-gradient(0deg, rgba(255,100,255,0.1) 0px, rgba(255,100,255,0.1) 1px, transparent 1px, transparent 8px)',
+    borderColor: 'rgba(255,40,220,0.75)',
+    textColor: '#ff80ff',
+    chipColor: '#ff40d0',
+    glowColor: 'rgba(255,0,200,0.5)',
+  },
+  {
+    id: 'matrix',
+    label: 'Matrix',
+    tag: 'Themed',
+    background: '#000800',
+    backgroundPattern: 'repeating-linear-gradient(180deg, rgba(0,255,65,0.22) 0px, rgba(0,255,65,0.22) 1px, transparent 1px, transparent 4px), repeating-linear-gradient(90deg, rgba(0,200,50,0.08) 0px, rgba(0,200,50,0.08) 1px, transparent 1px, transparent 7px), radial-gradient(ellipse at 50% 50%, rgba(0,180,40,0.1) 0%, transparent 70%)',
+    borderColor: 'rgba(0,255,65,0.7)',
+    textColor: '#00ff41',
+    chipColor: '#40ff80',
+    glowColor: 'rgba(0,220,55,0.5)',
+  },
+  {
+    id: 'sakura',
+    label: 'Sakura',
+    tag: 'Nature',
+    background: 'linear-gradient(135deg, #1a0818 0%, #2a0d22 50%, #1a0818 100%)',
+    backgroundPattern: 'radial-gradient(ellipse at 30% 40%, rgba(255,140,180,0.22) 0%, transparent 55%), radial-gradient(ellipse at 75% 60%, rgba(255,100,160,0.18) 0%, transparent 50%), radial-gradient(circle at 55% 25%, rgba(255,180,210,0.14) 0%, transparent 40%), repeating-linear-gradient(135deg, rgba(255,120,170,0.05) 0px, rgba(255,120,170,0.05) 1px, transparent 1px, transparent 12px)',
+    borderColor: 'rgba(255,120,170,0.65)',
+    textColor: '#ffb0d8',
+    chipColor: '#ff80c0',
+    glowColor: 'rgba(255,100,160,0.4)',
+  },
+  {
+    id: 'deep-space',
+    label: 'Deep Space',
+    tag: 'Themed',
+    background: 'linear-gradient(135deg, #03001a 0%, #08004a 40%, #020030 70%, #000018 100%)',
+    backgroundPattern: 'radial-gradient(ellipse at 25% 35%, rgba(100,60,255,0.35) 0%, transparent 45%), radial-gradient(ellipse at 78% 65%, rgba(255,60,180,0.25) 0%, transparent 40%), radial-gradient(circle at 55% 20%, rgba(60,160,255,0.18) 0%, transparent 35%), radial-gradient(circle at 1px 1px, rgba(255,255,255,0.6) 0.5px, transparent 0.5px)',
+    backgroundPatternSize: '100% 100%, 100% 100%, 100% 100%, 15px 15px',
+    borderColor: 'rgba(120,80,255,0.7)',
+    textColor: '#c0a0ff',
+    chipColor: '#a080ff',
+    glowColor: 'rgba(100,60,255,0.45)',
+  },
+  {
+    id: 'arctic',
+    label: 'Arctic',
+    tag: 'Nature',
+    background: 'linear-gradient(160deg, #050f1c 0%, #081828 50%, #06101e 100%)',
+    backgroundPattern: 'radial-gradient(ellipse at 20% 30%, rgba(140,210,255,0.28) 0%, transparent 50%), radial-gradient(ellipse at 80% 70%, rgba(100,190,255,0.22) 0%, transparent 45%), repeating-linear-gradient(60deg, rgba(180,230,255,0.07) 0px, rgba(180,230,255,0.07) 1px, transparent 1px, transparent 12px), repeating-linear-gradient(-60deg, rgba(150,215,255,0.07) 0px, rgba(150,215,255,0.07) 1px, transparent 1px, transparent 12px)',
+    borderColor: 'rgba(140,215,255,0.75)',
+    textColor: '#a8dcff',
+    chipColor: '#c8eeff',
+    glowColor: 'rgba(100,200,255,0.4)',
   },
   {
     id: 'harlequin',
