@@ -6,6 +6,7 @@ import {
   getPlayerByDeviceId, remapPlayerId,
 } from './game/room-manager.js';
 import { startNewHand, processAction, advancePhase, calculateHandResult, getPublicRoomState, TURN_TIMEOUT_MS } from './game/game.js';
+import { evaluateBestHand } from './game/evaluator.js';
 import { decideBotAction } from './game/bot-engine.js';
 import { Room, ChatMessage, RoomLogEntry, HandResult, Player } from './game/types.js';
 import { generateRoomLogCsv } from './room-log.js';
@@ -69,20 +70,33 @@ export function setupSocketIO(httpServer: http.Server): Server {
     const dealer = room.players.find(p => p.seatIndex === gs.dealerSeatIndex);
     const allSeated = room.players.filter(p => p.seatIndex >= 0);
 
+    // Evaluate best-hand name for every non-folded player who has hole cards and
+    // enough community cards to form a hand. Stored in the snapshot so the CSV
+    // export can label losers' hands too (not just winners from sidePotResults).
+    const communityForEval = gs.communityCards;
     room.handLog.push({
       timestamp: Date.now(),
       handNumber: gs.handNumber,
-      communityCards: [...gs.communityCards],
-      players: allSeated.map(p => ({
-        name: p.name,
-        holeCards: [...p.holeCards],
-        totalBet: p.totalBetThisHand,
-        folded: p.folded,
-        allIn: p.allIn,
-        chipsAfter: p.chips,
-        isBot: p.isBot ?? false,
-        showCards: p.showCards,
-      })),
+      communityCards: [...communityForEval],
+      players: allSeated.map(p => {
+        let handName: string | undefined;
+        if (!p.folded && p.holeCards.length > 0 && communityForEval.length >= 3) {
+          try {
+            handName = evaluateBestHand([...p.holeCards, ...communityForEval], room.mode).name;
+          } catch { /* ignore evaluation errors */ }
+        }
+        return {
+          name: p.name,
+          holeCards: [...p.holeCards],
+          totalBet: p.totalBetThisHand,
+          folded: p.folded,
+          allIn: p.allIn,
+          chipsAfter: p.chips,
+          isBot: p.isBot ?? false,
+          showCards: p.showCards,
+          handName,
+        };
+      }),
       sidePotResults: result.sidePotResults,
       totalPot: result.pot,
       uncontested: result.uncontested,
@@ -495,6 +509,13 @@ export function setupSocketIO(httpServer: http.Server): Server {
       socket.join(socket.id);
       socket.emit('room-joined', { code: room.code, reconnected: false });
       logger.info({ socketId: socket.id, name, roomCode: room.code }, 'Player created bot table');
+      // Track the human player's initial chips as their first buy-in so the CSV
+      // export shows correct net-from-games figures.
+      const humanPlayer = room.players.find(p => !p.isBot);
+      if (humanPlayer) {
+        ensurePlayerStats(room, humanPlayer);
+        room.playerStats[humanPlayer.deviceId].totalBuyIn = room.startingChips;
+      }
       systemMessage(room, `${name} started a Bot Table — 7 AI opponents ready`);
       broadcastRoomState(room);
     });
@@ -679,6 +700,7 @@ export function setupSocketIO(httpServer: http.Server): Server {
       }
       if (data.deckType && data.deckType !== room.deckType) {
         room.deckType = data.deckType;
+        room.mode = data.deckType === 'jokers' ? 'jokers' : data.deckType === 'infinite' ? 'infinite' : 'regular';
         const labels: Record<string, string> = { regular: '♠ Regular', jokers: '★ Jokers', infinite: '∞ Infinite' };
         changes.push(`Deck → ${labels[data.deckType] ?? data.deckType}`);
       }
@@ -790,7 +812,10 @@ export function setupSocketIO(httpServer: http.Server): Server {
       if (data.smallBlind !== undefined) room.smallBlind = Math.max(1, data.smallBlind);
       if (data.bigBlind !== undefined) room.bigBlind = Math.max(1, data.bigBlind);
       if (data.startingChips !== undefined) room.startingChips = Math.max(10, data.startingChips);
-      if (data.deckType !== undefined) room.deckType = data.deckType;
+      if (data.deckType !== undefined) {
+        room.deckType = data.deckType;
+        room.mode = data.deckType === 'jokers' ? 'jokers' : data.deckType === 'infinite' ? 'infinite' : 'regular';
+      }
 
       broadcastRoomState(room);
     });
@@ -813,9 +838,13 @@ export function setupSocketIO(httpServer: http.Server): Server {
 
       // In bot tables: re-seat everyone who can still play
       if (room.isBotTable) {
-        // Human rebuy if needed
+        // Human rebuy if needed — track as buy-in so the CSV export stays accurate
         const human = room.players.find(p => !p.isBot);
-        if (human && human.chips <= 0) human.chips = room.startingChips;
+        if (human && human.chips <= 0) {
+          human.chips = room.startingChips;
+          ensurePlayerStats(room, human);
+          room.playerStats[human.deviceId].totalBuyIn += room.startingChips;
+        }
 
         const taken = new Set<number>(room.players.map(p => p.seatIndex).filter(s => s >= 0));
         for (const p of room.players) {

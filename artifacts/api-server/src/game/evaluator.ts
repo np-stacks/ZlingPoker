@@ -476,7 +476,7 @@ export function evaluateBestHand(allCards: Card[], mode: GameMode): EvaluatedHan
         name: bestWildCount === 0 ? 'Natural Royal Flush' : 'Wild Royal Flush',
       };
     } else if (best.rank === HAND_RANKS.FIVE_OF_A_KIND) {
-      best = { ...best, rank: HAND_RANKS.JOKER_FIVE_OF_A_KIND, name: 'Five of a Kind' };
+      best = { ...best, rank: HAND_RANKS.JOKER_FIVE_OF_A_KIND, name: 'Joker Five of a Kind' };
     }
   }
 

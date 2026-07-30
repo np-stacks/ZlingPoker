@@ -161,6 +161,8 @@ export interface HandPlayerSnapshot {
   chipsAfter: number;
   isBot: boolean;
   showCards: boolean;
+  /** Evaluated best-hand name for non-folded players at showdown (e.g. "Full House") */
+  handName?: string;
 }
 
 export interface HandLogEntry {

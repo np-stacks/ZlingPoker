@@ -53,8 +53,6 @@ function eventLabel(type: RoomLogEntry['type']): string {
 export function generateRoomLogCsv(room: Room): string {
   const lines: string[] = [];
 
-  const allHandNumbers = new Set(room.handLog.map(h => h.handNumber));
-
   const fullLogRows: (string | number | undefined | null)[][] = [];
   const playerRows: (string | number | undefined | null)[][] = [];
   const chatRows: (string | number | undefined | null)[][] = [];
@@ -99,15 +97,18 @@ export function generateRoomLogCsv(room: Room): string {
         let handInfo = '';
         if (p.folded) {
           handInfo = 'Folded';
-        } else if (p.showCards && p.holeCards.length > 0) {
-          handInfo = formatCards(p.holeCards);
-          // Find hand name from side pot results
-          for (const sp of h.sidePotResults) {
-            const w = sp.winners.find(w => w.playerName === p.name);
-            if (w?.handName) { handInfo += ` (${w.handName})`; break; }
-          }
         } else if (p.holeCards.length > 0) {
           handInfo = formatCards(p.holeCards);
+          // Prefer the pre-evaluated handName stored in the snapshot; fall back to
+          // searching sidePotResults (winners only) for backwards compatibility.
+          if (p.handName) {
+            handInfo += ` (${p.handName})`;
+          } else {
+            for (const sp of h.sidePotResults) {
+              const w = sp.winners.find(w => w.playerName === p.name);
+              if (w?.handName) { handInfo += ` (${w.handName})`; break; }
+            }
+          }
         } else {
           handInfo = h.uncontested ? '(not shown)' : '(mucked)';
         }

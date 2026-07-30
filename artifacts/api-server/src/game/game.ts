@@ -236,13 +236,19 @@ export function processAction(
 
     if (player.chips === 0) {
       player.allIn = true;
-      // Still update the table bet if this all-in raise exceeds the current bet
+      // Still update the table bet if this all-in raise exceeds the current bet.
+      // A sub-minimum all-in (less than a full raise) updates currentBet but does
+      // NOT reduce minRaise or reopen betting for players who already acted.
       if (player.currentBet > gs.currentBet) {
-        gs.minRaise = player.currentBet - gs.currentBet;
+        const raiseIncrement = player.currentBet - gs.currentBet;
+        const isFullRaise = raiseIncrement >= gs.minRaise;
         gs.currentBet = player.currentBet;
         gs.lastAggressorSeatIndex = player.seatIndex;
-        for (const p of seated) {
-          if (p.id !== playerId && !p.folded && !p.allIn) p.hasActed = false;
+        if (isFullRaise) {
+          gs.minRaise = raiseIncrement;
+          for (const p of seated) {
+            if (p.id !== playerId && !p.folded && !p.allIn) p.hasActed = false;
+          }
         }
       }
     } else {
