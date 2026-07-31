@@ -284,8 +284,10 @@ export function processAction(
   const nonFolded = seated.filter((p) => !p.folded);
 
   if (nonFolded.length <= 1) {
-    // Everyone folded, go to showdown
-    gs.phase = 'showdown';
+    // Everyone folded — signal the socket layer to trigger showdown after the
+    // phase-advance delay. Do NOT set gs.phase here; the first broadcastRoomState
+    // should still carry the current (pre-showdown) phase so clients don't wipe
+    // the last action notice before the winner is revealed.
     return { valid: true, advancePhase: true };
   }
 

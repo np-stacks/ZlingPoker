@@ -226,6 +226,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         const isNewHand = newPhase === 'preflop' || !newPhase;
         setActionNotices(prev => {
           if (isNewHand) return {};
+          // When transitioning INTO showdown, keep all notices so the last
+          // betting action stays visible alongside the incoming win notices.
+          if (newPhase === 'showdown') return prev;
+          // For any other phase transition (flop/turn/river), drop action notices
+          // but keep win notices from the previous hand.
           const next: Record<number, ActionNotice[]> = {};
           for (const [k, arr] of Object.entries(prev)) {
             const kept = arr.filter(v => v.type === 'win' || v.type === 'side-win');
@@ -251,7 +256,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       // Mention detection — play sound and set favicon if someone @mentions me
       const myName = playerNameRef.current;
       if (!msg.isSystem && msg.playerId !== newSocket.id && myName) {
-        if (msg.text.toLowerCase().includes(`@${myName.toLowerCase()}`)) {
+        // Escape any regex special chars in the name, then require a word boundary
+        // after the @name so "@Bob" doesn't trigger for "@Bobby" or other prefixes.
+        const escapedName = myName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const mentionRe = new RegExp(`@${escapedName}\\b`, 'i');
+        if (mentionRe.test(msg.text)) {
           setHasMention(true);
           playMentionSound();
         }
@@ -299,6 +308,12 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     });
 
     newSocket.on('reaction', (data: { emoji: string; playerName: string; imageData?: string }) => {
+      // Respect the player's local "mute reactions" preference.
+      // We read localStorage directly here because the handler is registered
+      // once and can't close over React state — localStorage is always fresh.
+      try {
+        if (localStorage.getItem('zling_reactions_muted') === 'true') return;
+      } catch { /* ignore */ }
       const id = Math.random().toString(36).slice(2);
       const x = 8 + Math.random() * 84;
       const reaction: FloatingReaction = { id, emoji: data.emoji, playerName: data.playerName, x, imageData: data.imageData };

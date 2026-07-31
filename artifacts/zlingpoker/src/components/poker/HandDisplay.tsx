@@ -36,12 +36,22 @@ export function evaluateHandName(
     const missing = window.filter((r) => !rankSet.has(r)).length;
     if (missing <= jc) {
       hasStraight = true;
+      // Check if this straight window is also a flush straight.
+      // All real cards in the window must share a suit (jokers fill the gaps).
+      // Do NOT break early — a higher-ranked straight window might not be a flush
+      // straight while a lower-ranked window is, so we must scan all windows.
       const suitWindow = stdCards.filter((c) => window.includes(c.rank));
       const suitFreq: Record<string, number> = {};
       for (const c of suitWindow) suitFreq[c.suit] = (suitFreq[c.suit] || 0) + 1;
       const maxSuitInWindow = Math.max(0, ...Object.values(suitFreq));
-      if (maxSuitInWindow + missing + jc >= 5) hasFlushStraight = true;
-      break;
+      // maxSuitInWindow + missing === 5 means every real card in the window shares
+      // the dominant suit and jokers fill the remaining straight positions.
+      if (maxSuitInWindow + missing >= 5) {
+        hasFlushStraight = true;
+        break; // Found a flush straight — no need to check further
+      }
+      // Found a plain straight but not a flush straight yet — keep scanning
+      // lower windows in case one qualifies as a flush straight.
     }
   }
 

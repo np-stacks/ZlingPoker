@@ -878,9 +878,14 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
             );
           }
 
-          // Hide name label when previous non-system message is from the same player
-          const prevMsg = roomState.chat.slice(0, idx).filter(m => !m.isSystem).at(-1);
-          const showName = !prevMsg || prevMsg.playerId !== msg.playerId;
+          // Hide name label only when the immediately preceding message (ignoring
+          // system messages that are hidden) is from the same player. If there is
+          // any system message between two messages from the same player, show the
+          // name again so the author is clear after the interruption.
+          const prevNonSystem = roomState.chat.slice(0, idx).filter(m => !m.isSystem).at(-1);
+          const immediatelyPrev = roomState.chat[idx - 1];
+          const interruptedBySystem = immediatelyPrev?.isSystem ?? false;
+          const showName = !prevNonSystem || prevNonSystem.playerId !== msg.playerId || interruptedBySystem;
 
           const isMentioned = !isMe && playerName && msg.text.toLowerCase().includes(`@${playerName.toLowerCase()}`);
 

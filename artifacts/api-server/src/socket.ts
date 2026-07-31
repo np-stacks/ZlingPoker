@@ -12,7 +12,7 @@ import { Room, ChatMessage, RoomLogEntry, HandResult, Player } from './game/type
 import { generateRoomLogCsv } from './room-log.js';
 import { nanoid } from 'nanoid';
 
-const PHASE_ADVANCE_DELAY_MS = 1200;
+const PHASE_ADVANCE_DELAY_MS = 2000;
 
 export function setupSocketIO(httpServer: http.Server): Server {
   const io = new Server(httpServer, {
@@ -307,6 +307,9 @@ export function setupSocketIO(httpServer: http.Server): Server {
           : processAction(r, botPlayerId, 'check');
       }
       if (!result.valid) return;
+
+      const actionText = formatAction(bot.name, action, amount);
+      systemMessage(r, actionText);
 
       const noticeText = getNoticeText(action, amount, toCallBefore);
       io.to(r.code).emit('action-notice', { seatIndex: bot.seatIndex, text: noticeText, type: 'action', persist: true });
