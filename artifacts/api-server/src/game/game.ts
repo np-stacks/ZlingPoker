@@ -352,8 +352,25 @@ export function calculateHandResult(room: Room): HandResult {
   const gs = room.gameState!;
   const seated = room.players.filter((p) => p.seatIndex >= 0 && !p.folded);
 
-  // Build side pots
+  // Return any uncalled bet to the player who over-bet.
+  // In poker, if no one can match your bet (e.g., you raised and everyone folded or
+  // went all-in for less), the unmatched portion is returned before the pot is built.
   const allSeated = room.players.filter((p) => p.seatIndex >= 0);
+  const nonFoldedWithBets = allSeated.filter((p) => !p.folded && p.totalBetThisHand > 0);
+  if (nonFoldedWithBets.length >= 2) {
+    const betsDesc = nonFoldedWithBets.map((p) => p.totalBetThisHand).sort((a, b) => b - a);
+    const maxMatchable = betsDesc[1]; // The second-highest bet is the most any one player can win from any other
+    for (const p of nonFoldedWithBets) {
+      if (p.totalBetThisHand > maxMatchable) {
+        const excess = p.totalBetThisHand - maxMatchable;
+        p.chips += excess;
+        p.totalBetThisHand -= excess;
+        gs.pot -= excess;
+      }
+    }
+  }
+
+  // Build side pots
   const sidePots = buildSidePots(allSeated);
 
   if (sidePots.length === 0) {
@@ -422,18 +439,24 @@ function buildSidePots(players: Player[]): SidePot[] {
 
   const pots: SidePot[] = [];
   let remaining = [...bets];
+  let prevLevel = 0;
 
   for (const level of allInLevels) {
+    // Use the INCREMENTAL amount between this level and the previous one.
+    // Each iteration, `b.bet` has already been reduced by `prevLevel`, so we
+    // must cap contributions at (level - prevLevel), not the cumulative `level`.
+    const cap = level - prevLevel;
     const eligible = remaining.filter((b) => !b.folded && b.bet > 0);
     let total = 0;
     for (const b of remaining) {
-      const contrib = Math.min(b.bet, level);
+      const contrib = Math.min(b.bet, cap);
       total += contrib;
       b.bet -= contrib;
     }
     if (total > 0) {
       pots.push({ amount: total, eligiblePlayerIds: eligible.map((b) => b.id) });
     }
+    prevLevel = level;
   }
 
   // Money remaining after all all-in levels — the "main body" contested by non-all-in players

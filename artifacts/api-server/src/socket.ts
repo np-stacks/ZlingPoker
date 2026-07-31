@@ -391,24 +391,40 @@ export function setupSocketIO(httpServer: http.Server): Server {
     const result = calculateHandResult(room);
     captureHandLog(room, result);
 
-    // --- System chat messages (one per pot, fine-grained) ---
-    result.sidePotResults.forEach((sp, potIdx) => {
-      const isMainPot = potIdx === 0;
-      if (sp.winners.length > 1) {
-        const names = sp.winners.map(w => w.playerName).join(' & ');
-        const share = sp.winners[0].amount;
-        systemMessage(room, `${names} split the ${isMainPot ? 'pot' : 'side pot'} ($${share} each)`);
-      } else {
-        for (const w of sp.winners) {
-          const showInfo = w.showCards ? ` (${w.handName})` : '';
-          if (isMainPot) {
-            systemMessage(room, `${w.playerName} wins $${w.amount}${showInfo}`);
-          } else {
-            systemMessage(room, `${w.playerName} takes $${w.amount} from side pot${showInfo}`);
+    // --- System chat messages ---
+    // If only ONE player wins across ALL pots (e.g. best hand overall), collapse
+    // into a single message to avoid confusing "side pot" noise.
+    const allWinnerIds = new Set(result.sidePotResults.flatMap(sp => sp.winners.map(w => w.playerId)));
+    const singleWinner = allWinnerIds.size === 1 ? [...allWinnerIds][0] : null;
+
+    if (singleWinner && result.sidePotResults.length > 0) {
+      // One player won everything — show one clean message
+      const totalWon = result.sidePotResults.reduce((sum, sp) => {
+        return sum + sp.winners.filter(w => w.playerId === singleWinner).reduce((s, w) => s + w.amount, 0);
+      }, 0);
+      const winnerInfo = result.sidePotResults[0].winners.find(w => w.playerId === singleWinner);
+      const showInfo = winnerInfo?.showCards ? ` (${winnerInfo.handName})` : '';
+      const winnerName = winnerInfo?.playerName ?? '';
+      systemMessage(room, `${winnerName} wins $${totalWon}${showInfo}`);
+    } else {
+      result.sidePotResults.forEach((sp, potIdx) => {
+        const isMainPot = potIdx === 0;
+        if (sp.winners.length > 1) {
+          const names = sp.winners.map(w => w.playerName).join(' & ');
+          const share = sp.winners[0].amount;
+          systemMessage(room, `${names} split the ${isMainPot ? 'pot' : 'side pot'} ($${share} each)`);
+        } else {
+          for (const w of sp.winners) {
+            const showInfo = w.showCards ? ` (${w.handName})` : '';
+            if (isMainPot) {
+              systemMessage(room, `${w.playerName} wins $${w.amount}${showInfo}`);
+            } else {
+              systemMessage(room, `${w.playerName} takes $${w.amount} from side pot${showInfo}`);
+            }
           }
         }
-      }
-    });
+      });
+    }
 
     // --- Aggregate all winnings per player → ONE notice per player ---
     const perPlayer = new Map<string, { seatIndex: number; total: number; wonMainPotSolo: boolean; allSplit: boolean }>();
