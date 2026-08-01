@@ -217,11 +217,8 @@ function parseInline(text: string, myName?: string, knownNames?: string[]): Reac
           }
         }
       }
-      // Fallback: grab non-whitespace word
-      if (!name) {
-        const nameMatch = rest.match(/^[^\s@:*~`_]+/);
-        if (nameMatch) name = nameMatch[0];
-      }
+      // No fallback — only highlight @mentions that match a real player in the room.
+      // Unknown @words render as plain text.
       if (name) {
         const isMe = myName && name.toLowerCase() === myName.toLowerCase();
         flush();
@@ -887,7 +884,10 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
           const interruptedBySystem = immediatelyPrev?.isSystem ?? false;
           const showName = !prevNonSystem || prevNonSystem.playerId !== msg.playerId || interruptedBySystem;
 
-          const isMentioned = !isMe && playerName && msg.text.toLowerCase().includes(`@${playerName.toLowerCase()}`);
+          const isMentioned = !isMe && !!playerName && (() => {
+            const escaped = playerName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return new RegExp(`@${escaped}(?:[\\s.,!?;:"')\\]]|$)`, 'i').test(msg.text);
+          })();
 
           return (
             <div key={msg.id} className={cn('flex flex-col', isMe ? 'items-end' : 'items-start', showName ? 'mt-1' : 'mt-0.5')}>
