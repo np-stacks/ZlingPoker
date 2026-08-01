@@ -168,7 +168,10 @@ export function Table({ portrait = false, onSitRequest }: TableProps) {
           const playerInSeat = players.find(p => p.seatIndex === seatIdx);
           const visualIdx = getVisualIndex(seatIdx);
           const pos = SEAT_POSITIONS[visualIdx];
-          const canSit = !playerInSeat && (!myPlayer || myPlayer.seatIndex === -1) && !isHandActive;
+          // Spectators (seatIndex === -1) can always claim an empty seat.
+          // During an active hand they'll be dealt in on the next round.
+          const isSpectator = !myPlayer || myPlayer.seatIndex === -1;
+          const canSit = !playerInSeat && isSpectator;
           return (
             <div key={seatIdx} className="absolute"
               style={{ top: canSit && pos.sitTop ? pos.sitTop : pos.top, left: pos.left, transform: `translate(${pos.tx}, ${pos.ty})`, zIndex: 10 }}>
@@ -181,6 +184,7 @@ export function Table({ portrait = false, onSitRequest }: TableProps) {
                 isBigBlind={gameState?.bigBlindSeatIndex === seatIdx}
                 isActive={gameState?.currentPlayerSeatIndex === seatIdx}
                 canSit={canSit}
+                sitPending={canSit && isHandActive}
                 onSit={() => handleSit(seatIdx)}
                 compact={portrait}
                 cardSize={cfg.seatCardSize}

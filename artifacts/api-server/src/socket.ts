@@ -606,17 +606,22 @@ export function setupSocketIO(httpServer: http.Server): Server {
       const room = getRoomByPlayerId(socket.id);
       if (!room) return void socket.emit('error', { message: 'Not in a room' });
 
+      const player = getPlayer(room, socket.id);
+      if (!player) return void socket.emit('error', { message: 'Player not found' });
+
       const handActive = room.gameState && room.gameState.phase !== 'showdown';
-      if (handActive) return void socket.emit('error', { message: 'Cannot change seat during active hand' });
+      // Only block seat changes for already-seated players mid-hand.
+      // Spectators (seatIndex === -1) may claim an empty seat at any time;
+      // they will be dealt into the *next* hand automatically.
+      if (handActive && player.seatIndex >= 0) {
+        return void socket.emit('error', { message: 'Cannot change seat during active hand' });
+      }
 
       const { seatIndex } = data;
       if (seatIndex < -1 || seatIndex > 7) return void socket.emit('error', { message: 'Invalid seat' });
 
       const taken = seatIndex >= 0 && room.players.find((p) => p.seatIndex === seatIndex && p.id !== socket.id);
       if (taken) return void socket.emit('error', { message: 'Seat already taken' });
-
-      const player = getPlayer(room, socket.id);
-      if (!player) return void socket.emit('error', { message: 'Player not found' });
 
       const wasSeated = player.seatIndex >= 0;
       const nowSeating = seatIndex >= 0;

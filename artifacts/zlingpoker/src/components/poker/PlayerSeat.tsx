@@ -21,6 +21,8 @@ interface PlayerSeatProps {
   isBigBlind: boolean;
   isActive: boolean;
   canSit: boolean;
+  /** True when the player would be sitting during a live hand — they join next round */
+  sitPending?: boolean;
   onSit: () => void;
   compact?: boolean;
   cardSize?: CardSize;
@@ -37,6 +39,7 @@ export function PlayerSeat({
   isBigBlind,
   isActive,
   canSit,
+  sitPending = false,
   onSit,
   compact = false,
   cardSize = 'sm',
@@ -186,12 +189,25 @@ export function PlayerSeat({
     return (
       <div className="flex items-center justify-center w-9 h-9">
         {canSit ? (
-          <button
-            onClick={onSit}
-            className="w-8 h-8 rounded-full border-2 border-dashed border-white/20 hover:border-cyan-500/60 hover:bg-cyan-500/10 text-white/30 hover:text-cyan-400 transition-all duration-200 font-bold text-[9px] flex items-center justify-center"
-          >
-            Sit
-          </button>
+          sitPending ? (
+            // Mid-hand: seat will be claimed for the next round
+            <button
+              onClick={onSit}
+              title="Join next hand"
+              className="w-8 h-8 rounded-full border-2 border-dashed border-amber-500/50 hover:border-amber-400/80 hover:bg-amber-500/15 text-amber-500/60 hover:text-amber-400 transition-all duration-200 font-bold flex flex-col items-center justify-center leading-none gap-0"
+            >
+              <span className="text-[7px] font-black">SIT</span>
+              <span className="text-[5.5px] opacity-70">NEXT</span>
+            </button>
+          ) : (
+            // Lobby / between hands: normal sit button
+            <button
+              onClick={onSit}
+              className="w-8 h-8 rounded-full border-2 border-dashed border-white/20 hover:border-cyan-500/60 hover:bg-cyan-500/10 text-white/30 hover:text-cyan-400 transition-all duration-200 font-bold text-[9px] flex items-center justify-center"
+            >
+              Sit
+            </button>
+          )
         ) : (
           <div className="w-5 h-5 rounded-full border border-dashed border-white/8" />
         )}
