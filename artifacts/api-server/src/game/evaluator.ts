@@ -39,6 +39,12 @@ function checkStraight(values: number[], size: number): number | null {
   return null;
 }
 
+// Returns kicker values from `values` (sorted desc) excluding all occurrences of the given group values,
+// capped at `limit`. This is the single authoritative way to compute kickers.
+function getKickers(values: number[], excludeValues: Set<number>, limit: number): number[] {
+  return values.filter((v) => !excludeValues.has(v)).slice(0, limit);
+}
+
 // ── Regular / Joker-mode 5-card evaluator ────────────────────────────────────
 
 function evaluate5CardHand(cards: Card[]): EvaluatedHand {
@@ -67,19 +73,23 @@ function evaluate5CardHand(cards: Card[]): EvaluatedHand {
     return {
       rank: isRoyal ? HAND_RANKS.ROYAL_FLUSH : HAND_RANKS.STRAIGHT_FLUSH,
       name: isRoyal ? 'Royal Flush' : 'Straight Flush',
+      // Straight flush: only top card matters — no kicker
       tiebreakers: [straightTop!],
       bestCards: sorted,
     };
   }
   if (countEntries[0].c === 4) {
+    // Exactly 1 kicker (the 5th card)
+    const kicker = countEntries[1]?.v ?? 0;
     return {
       rank: HAND_RANKS.FOUR_OF_A_KIND,
       name: 'Four of a Kind',
-      tiebreakers: [countEntries[0].v, countEntries[1]?.v ?? 0],
+      tiebreakers: [countEntries[0].v, kicker],
       bestCards: sorted,
     };
   }
   if (countEntries[0].c === 3 && countEntries[1]?.c === 2) {
+    // All 5 cards used — no kicker
     return {
       rank: HAND_RANKS.FULL_HOUSE,
       name: 'Full House',
@@ -88,14 +98,16 @@ function evaluate5CardHand(cards: Card[]): EvaluatedHand {
     };
   }
   if (isFlush) {
+    // All 5 flush cards compared in order — no separate kicker beyond the 5th card
     return {
       rank: HAND_RANKS.FLUSH,
       name: 'Flush',
-      tiebreakers: values,
+      tiebreakers: values.slice(0, 5),
       bestCards: sorted,
     };
   }
   if (isStraight) {
+    // Only the top card determines the winner — no kicker
     return {
       rank: HAND_RANKS.STRAIGHT,
       name: 'Straight',
@@ -104,33 +116,39 @@ function evaluate5CardHand(cards: Card[]): EvaluatedHand {
     };
   }
   if (countEntries[0].c === 3) {
+    // 3 cards for the trips; exactly 2 kickers (best then second-best)
+    const kickers = getKickers(values, new Set([countEntries[0].v]), 2);
     return {
       rank: HAND_RANKS.THREE_OF_A_KIND,
       name: 'Three of a Kind',
-      tiebreakers: [countEntries[0].v, ...values.filter((v) => v !== countEntries[0].v)],
+      tiebreakers: [countEntries[0].v, ...kickers],
       bestCards: sorted,
     };
   }
   if (countEntries[0].c === 2 && countEntries[1]?.c === 2) {
+    // 4 cards for the two pairs; exactly 1 kicker
+    const kicker = values.find((v) => v !== countEntries[0].v && v !== countEntries[1].v) ?? 0;
     return {
       rank: HAND_RANKS.TWO_PAIR,
       name: 'Two Pair',
-      tiebreakers: [countEntries[0].v, countEntries[1].v, countEntries[2]?.v ?? 0],
+      tiebreakers: [countEntries[0].v, countEntries[1].v, kicker],
       bestCards: sorted,
     };
   }
   if (countEntries[0].c === 2) {
+    // 2 cards for the pair; exactly 3 kickers (best, second, third)
+    const kickers = getKickers(values, new Set([countEntries[0].v]), 3);
     return {
       rank: HAND_RANKS.ONE_PAIR,
       name: 'One Pair',
-      tiebreakers: [countEntries[0].v, ...values.filter((v) => v !== countEntries[0].v)],
+      tiebreakers: [countEntries[0].v, ...kickers],
       bestCards: sorted,
     };
   }
   return {
     rank: HAND_RANKS.HIGH_CARD,
     name: 'High Card',
-    tiebreakers: values,
+    tiebreakers: values.slice(0, 5),
     bestCards: sorted,
   };
 }
@@ -166,16 +184,17 @@ function evaluateInfinite5CardHand(cards: Card[]): EvaluatedHand {
     return { rank: HAND_RANKS.FIVE_OF_A_KIND, name: 'Five of a Kind', tiebreakers: [countEntries[0].v], bestCards: sorted };
   }
 
-  // 4. Flush Four — 4 same rank + same suit
+  // 4. Flush Four — 4 same rank + same suit (kicker = 1 remaining card)
   if (countEntries[0].c === 4) {
     const quadCards = sorted.filter((c) => (RANK_VALUE[c.rank] ?? 0) === countEntries[0].v);
     const quadFlushed = quadCards.every((c) => c.suit === quadCards[0].suit);
     if (quadFlushed) {
-      return { rank: HAND_RANKS.FLUSH_FOUR, name: 'Flush Four', tiebreakers: [countEntries[0].v, countEntries[1]?.v ?? 0], bestCards: sorted };
+      const kicker = countEntries[1]?.v ?? 0;
+      return { rank: HAND_RANKS.FLUSH_FOUR, name: 'Flush Four', tiebreakers: [countEntries[0].v, kicker], bestCards: sorted };
     }
   }
 
-  // 5. Straight Flush / Royal Flush
+  // 5. Straight Flush / Royal Flush — no kicker beyond top card
   if (isFlush && isStraight) {
     const isRoyal = values[0] === 14 && values[1] === 13 && values[2] === 12 && values[3] === 11 && values[4] === 10;
     return {
@@ -185,58 +204,63 @@ function evaluateInfinite5CardHand(cards: Card[]): EvaluatedHand {
     };
   }
 
-  // 6. Four of a Kind (not Flush Four)
+  // 6. Four of a Kind (not Flush Four) — exactly 1 kicker
   if (countEntries[0].c === 4) {
-    return { rank: HAND_RANKS.FOUR_OF_A_KIND, name: 'Four of a Kind', tiebreakers: [countEntries[0].v, countEntries[1]?.v ?? 0], bestCards: sorted };
+    const kicker = countEntries[1]?.v ?? 0;
+    return { rank: HAND_RANKS.FOUR_OF_A_KIND, name: 'Four of a Kind', tiebreakers: [countEntries[0].v, kicker], bestCards: sorted };
   }
 
-  // 7. Full House (not Flush House)
+  // 7. Full House (not Flush House) — all 5 cards used, no kicker
   if (countEntries[0].c === 3 && countEntries[1]?.c === 2) {
     return { rank: HAND_RANKS.FULL_HOUSE, name: 'Full House', tiebreakers: [countEntries[0].v, countEntries[1].v], bestCards: sorted };
   }
 
-  // 8. Flush Three — 3 same rank + same suit (not full house)
+  // 8. Flush Three — 3 same rank + same suit (not full house); exactly 2 kickers
   if (countEntries[0].c === 3) {
     const tripCards = sorted.filter((c) => (RANK_VALUE[c.rank] ?? 0) === countEntries[0].v);
     const tripFlushed = tripCards.every((c) => c.suit === tripCards[0].suit);
     if (tripFlushed) {
-      return { rank: HAND_RANKS.FLUSH_THREE, name: 'Flush Three', tiebreakers: [countEntries[0].v, ...values.filter((v) => v !== countEntries[0].v)], bestCards: sorted };
+      const kickers = getKickers(values, new Set([countEntries[0].v]), 2);
+      return { rank: HAND_RANKS.FLUSH_THREE, name: 'Flush Three', tiebreakers: [countEntries[0].v, ...kickers], bestCards: sorted };
     }
   }
 
-  // 9. Two Flush Pair — two pairs, each pair same-suited
+  // 9. Two Flush Pair — two pairs, each pair same-suited; exactly 1 kicker
   if (countEntries[0].c === 2 && countEntries[1]?.c === 2) {
     const pair1Cards = sorted.filter((c) => (RANK_VALUE[c.rank] ?? 0) === countEntries[0].v);
     const pair2Cards = sorted.filter((c) => (RANK_VALUE[c.rank] ?? 0) === countEntries[1].v);
     const pair1Flushed = pair1Cards.length === 2 && pair1Cards[0].suit === pair1Cards[1].suit;
     const pair2Flushed = pair2Cards.length === 2 && pair2Cards[0].suit === pair2Cards[1].suit;
     if (pair1Flushed && pair2Flushed) {
-      return { rank: HAND_RANKS.TWO_FLUSH_PAIR, name: 'Two Flush Pair', tiebreakers: [countEntries[0].v, countEntries[1].v, countEntries[2]?.v ?? 0], bestCards: sorted };
+      const kicker = values.find((v) => v !== countEntries[0].v && v !== countEntries[1].v) ?? 0;
+      return { rank: HAND_RANKS.TWO_FLUSH_PAIR, name: 'Two Flush Pair', tiebreakers: [countEntries[0].v, countEntries[1].v, kicker], bestCards: sorted };
     }
   }
 
-  // 10. Flush (regular)
+  // 10. Flush (regular) — all 5 flush cards compared in order, no extra kicker
   if (isFlush) {
-    return { rank: HAND_RANKS.FLUSH, name: 'Flush', tiebreakers: values, bestCards: sorted };
+    return { rank: HAND_RANKS.FLUSH, name: 'Flush', tiebreakers: values.slice(0, 5), bestCards: sorted };
   }
 
-  // 11. Straight (regular)
+  // 11. Straight (regular) — only the top card matters, no kicker
   if (isStraight) {
     return { rank: HAND_RANKS.STRAIGHT, name: 'Straight', tiebreakers: [straightTop!], bestCards: sorted };
   }
 
-  // 12. Flush Pair — one pair where both cards are same suit
+  // 12. Flush Pair — one pair where both cards are same suit; exactly 3 kickers
   if (countEntries[0].c === 2 && countEntries[1]?.c !== 2) {
     const pairCards = sorted.filter((c) => (RANK_VALUE[c.rank] ?? 0) === countEntries[0].v);
     const pairFlushed = pairCards.length === 2 && pairCards[0].suit === pairCards[1].suit;
     if (pairFlushed) {
-      return { rank: HAND_RANKS.FLUSH_PAIR, name: 'Flush Pair', tiebreakers: [countEntries[0].v, ...values.filter((v) => v !== countEntries[0].v)], bestCards: sorted };
+      const kickers = getKickers(values, new Set([countEntries[0].v]), 3);
+      return { rank: HAND_RANKS.FLUSH_PAIR, name: 'Flush Pair', tiebreakers: [countEntries[0].v, ...kickers], bestCards: sorted };
     }
   }
 
-  // 13. Three of a Kind (not Flush Three)
+  // 13. Three of a Kind (not Flush Three) — exactly 2 kickers
   if (countEntries[0].c === 3) {
-    return { rank: HAND_RANKS.THREE_OF_A_KIND, name: 'Three of a Kind', tiebreakers: [countEntries[0].v, ...values.filter((v) => v !== countEntries[0].v)], bestCards: sorted };
+    const kickers = getKickers(values, new Set([countEntries[0].v]), 2);
+    return { rank: HAND_RANKS.THREE_OF_A_KIND, name: 'Three of a Kind', tiebreakers: [countEntries[0].v, ...kickers], bestCards: sorted };
   }
 
   // 14. Castle — all 5 cards are face cards (J/Q/K/A), no three-of-a-kind
@@ -245,18 +269,20 @@ function evaluateInfinite5CardHand(cards: Card[]): EvaluatedHand {
     return { rank: HAND_RANKS.CASTLE, name: 'Castle', tiebreakers: [...pairs.map((p) => p.v), ...values], bestCards: sorted };
   }
 
-  // 15. Two Pair (not Two Flush Pair)
+  // 15. Two Pair (not Two Flush Pair) — exactly 1 kicker
   if (countEntries[0].c === 2 && countEntries[1]?.c === 2) {
-    return { rank: HAND_RANKS.TWO_PAIR, name: 'Two Pair', tiebreakers: [countEntries[0].v, countEntries[1].v, countEntries[2]?.v ?? 0], bestCards: sorted };
+    const kicker = values.find((v) => v !== countEntries[0].v && v !== countEntries[1].v) ?? 0;
+    return { rank: HAND_RANKS.TWO_PAIR, name: 'Two Pair', tiebreakers: [countEntries[0].v, countEntries[1].v, kicker], bestCards: sorted };
   }
 
-  // 16. One Pair (not Flush Pair)
+  // 16. One Pair (not Flush Pair) — exactly 3 kickers
   if (countEntries[0].c === 2) {
-    return { rank: HAND_RANKS.ONE_PAIR, name: 'One Pair', tiebreakers: [countEntries[0].v, ...values.filter((v) => v !== countEntries[0].v)], bestCards: sorted };
+    const kickers = getKickers(values, new Set([countEntries[0].v]), 3);
+    return { rank: HAND_RANKS.ONE_PAIR, name: 'One Pair', tiebreakers: [countEntries[0].v, ...kickers], bestCards: sorted };
   }
 
   // 17. High Card
-  return { rank: HAND_RANKS.HIGH_CARD, name: 'High Card', tiebreakers: values, bestCards: sorted };
+  return { rank: HAND_RANKS.HIGH_CARD, name: 'High Card', tiebreakers: values.slice(0, 5), bestCards: sorted };
 }
 
 // ── 6-card evaluator (legacy path) ───────────────────────────────────────────
@@ -277,6 +303,7 @@ function evaluate6CardHand(cards: Card[]): EvaluatedHand {
     return { rank: HAND_RANKS.SIX_OF_A_KIND, name: 'Six of a Kind', tiebreakers: [countEntries[0].v], bestCards: sorted };
   }
   if (countEntries[0].c === 5) {
+    // 1 kicker
     return { rank: HAND_RANKS.FIVE_OF_A_KIND, name: 'Five of a Kind', tiebreakers: [countEntries[0].v, countEntries[1]?.v ?? 0], bestCards: sorted };
   }
   if (isFlush && isStraight) {
@@ -287,17 +314,31 @@ function evaluate6CardHand(cards: Card[]): EvaluatedHand {
     if (countEntries[1]?.c === 2) {
       return { rank: HAND_RANKS.ROYAL_HOUSE, name: 'Royal House', tiebreakers: [countEntries[0].v, countEntries[1].v], bestCards: sorted };
     }
-    return { rank: HAND_RANKS.FOUR_OF_A_KIND, name: 'Four of a Kind', tiebreakers: [countEntries[0].v, ...values.filter((v) => v !== countEntries[0].v)], bestCards: sorted };
+    // exactly 2 kickers for 6-card four-of-a-kind
+    const kickers = getKickers(values, new Set([countEntries[0].v]), 2);
+    return { rank: HAND_RANKS.FOUR_OF_A_KIND, name: 'Four of a Kind', tiebreakers: [countEntries[0].v, ...kickers], bestCards: sorted };
   }
   if (countEntries[0].c === 3 && countEntries[1]?.c === 3) {
     return { rank: HAND_RANKS.FULL_HOUSE, name: 'Full House (3+3)', tiebreakers: [countEntries[0].v, countEntries[1].v], bestCards: sorted };
   }
-  if (isFlush) { return { rank: HAND_RANKS.FLUSH, name: 'Flush', tiebreakers: values, bestCards: sorted }; }
+  if (isFlush) { return { rank: HAND_RANKS.FLUSH, name: 'Flush', tiebreakers: values.slice(0, 6), bestCards: sorted }; }
   if (isStraight) { return { rank: HAND_RANKS.STRAIGHT, name: 'Straight', tiebreakers: [straightTop!], bestCards: sorted }; }
-  if (countEntries[0].c === 3) { return { rank: HAND_RANKS.THREE_OF_A_KIND, name: 'Three of a Kind', tiebreakers: [countEntries[0].v, ...values.filter((v) => v !== countEntries[0].v)], bestCards: sorted }; }
-  if (countEntries[0].c === 2 && countEntries[1]?.c === 2) { return { rank: HAND_RANKS.TWO_PAIR, name: 'Two Pair', tiebreakers: [countEntries[0].v, countEntries[1].v, ...values.filter((v) => v !== countEntries[0].v && v !== countEntries[1].v)], bestCards: sorted }; }
-  if (countEntries[0].c === 2) { return { rank: HAND_RANKS.ONE_PAIR, name: 'One Pair', tiebreakers: [countEntries[0].v, ...values.filter((v) => v !== countEntries[0].v)], bestCards: sorted }; }
-  return { rank: HAND_RANKS.HIGH_CARD, name: 'High Card', tiebreakers: values, bestCards: sorted };
+  if (countEntries[0].c === 3) {
+    // exactly 3 kickers for 6-card three-of-a-kind
+    const kickers = getKickers(values, new Set([countEntries[0].v]), 3);
+    return { rank: HAND_RANKS.THREE_OF_A_KIND, name: 'Three of a Kind', tiebreakers: [countEntries[0].v, ...kickers], bestCards: sorted };
+  }
+  if (countEntries[0].c === 2 && countEntries[1]?.c === 2) {
+    // exactly 2 kickers for 6-card two-pair
+    const kickers = getKickers(values, new Set([countEntries[0].v, countEntries[1].v]), 2);
+    return { rank: HAND_RANKS.TWO_PAIR, name: 'Two Pair', tiebreakers: [countEntries[0].v, countEntries[1].v, ...kickers], bestCards: sorted };
+  }
+  if (countEntries[0].c === 2) {
+    // exactly 4 kickers for 6-card one-pair
+    const kickers = getKickers(values, new Set([countEntries[0].v]), 4);
+    return { rank: HAND_RANKS.ONE_PAIR, name: 'One Pair', tiebreakers: [countEntries[0].v, ...kickers], bestCards: sorted };
+  }
+  return { rank: HAND_RANKS.HIGH_CARD, name: 'High Card', tiebreakers: values.slice(0, 6), bestCards: sorted };
 }
 
 // ── Hand comparison ───────────────────────────────────────────────────────────
