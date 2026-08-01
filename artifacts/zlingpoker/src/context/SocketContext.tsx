@@ -194,11 +194,24 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       setMyPlayerId(newSocket.id as string);
 
       if (isReconnect) {
-        setRoomState(null);
-        setLastHandResult(null);
-        setHandResultTimestamp(null);
+        // Do NOT clear roomState — preserving it prevents the jarring blank-screen
+        // "refresh" flash. The incoming room-state event will update it momentarily.
         setActionNotices({});
         prevPhaseRef.current = undefined;
+
+        // Re-join the room if we're still on a /room/:code page.
+        // Reading the URL (not a ref) means navigating away before the reconnect
+        // fires will correctly skip the re-join. The server matches by deviceId,
+        // remaps the socket ID, and broadcasts the current room state back.
+        const urlMatch = window.location.pathname.match(/\/room\/([A-Z0-9]+)/i);
+        const codeFromUrl = urlMatch?.[1]?.toUpperCase();
+        if (codeFromUrl && playerNameRef.current) {
+          newSocket.emit('join-room', {
+            code: codeFromUrl,
+            name: playerNameRef.current,
+            deviceId,
+          });
+        }
       }
     });
 
