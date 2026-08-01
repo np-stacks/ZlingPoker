@@ -18,141 +18,368 @@ const SUITS: { sym: string; color: string }[] = [
 const EMOJI_CATEGORIES = [
   {
     label: '😀 Faces',
-    emojis: ['😂','🤣','😭','😱','😤','😎','🥸','🤩','😏','🥹','😬','🤯','🫡','🥳','😈','😇','🫠','🙃'],
+    emojis: [
+      '😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','🫠','😉','😊','😇','🥰','😍','🤩','😘',
+      '😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🫡','🤭','🫢','🫣','🤫','🤔','🫤',
+      '😐','😑','😶','🫥','😏','😒','🙄','😬','🤥','🫨','😌','😔','😪','🤤','😴','😷','🤒','🤕',
+      '🤢','🤮','🤧','🥵','🥶','🥴','😵','😵‍💫','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','😟',
+      '🙁','☹️','😮','😯','😲','😳','🥺','🥹','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣',
+      '😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻',
+      '👽','👾','🤖',
+    ],
   },
   {
-    label: '👋 Gestures',
-    emojis: ['👏','👍','👎','🙌','🤌','🫶','👋','🤙','🫵','✌️','🤞','🫰','🤦','🤷','💪'],
+    label: '👋 Hands',
+    emojis: [
+      '👋','🤚','🖐️','✋','🖖','🫱','🫲','🫳','🫴','🫷','🫸','👌','🤌','🤏','✌️','🤞','🫰','🤟',
+      '🤘','🤙','👈','👉','👆','🖕','👇','☝️','🫵','👍','👎','✊','👊','🤛','🤜','👏','🙌','🫶',
+      '👐','🤲','🙏','✍️','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🫀','🫁','🧠',
+      '🦷','🦴','👀','👁️','👅','👄','🫦','💋',
+    ],
+  },
+  {
+    label: '👤 People',
+    emojis: [
+      '🧑','👶','🧒','👦','👧','🧔','👱','🧓','👴','👵','👮','🕵️','💂','🥷','👷','🤴','👸','🧙',
+      '🧝','🧛','🧟','🧞','🧜','🧚','👼','🎅','🤶','🦸','🦹','🧏','💆','💇','🚶','🧍','🧎','🏃',
+      '💃','🕺','🧖','🧗','🏇','⛷️','🏂','🏄','🚣','🧘','🛀','🛌','🧑‍🤝‍🧑','👫','👬','👭','💏','💑',
+      '👨‍👩‍👦','👨‍👩‍👧','👪',
+    ],
   },
   {
     label: '🎉 Hype',
-    emojis: ['🎉','🎊','🏆','💰','🤑','🔥','⚡','💥','🚀','💎','👑','🌟','⭐','✨','💯'],
+    emojis: [
+      '🎉','🎊','🥳','🎈','🎆','🎇','✨','🌟','⭐','💫','🌠','🔥','⚡','💥','💯','🏆','🥇','🥈',
+      '🥉','🎖️','🏅','🎗️','🎀','👑','💎','💰','💵','💴','💶','💷','🤑','💸','💳','🪙','📈','🚀',
+      '🛸','☄️','🌋','🌊','🌪️','🎯','🎲','🎰','🃏','♟️','🎮','🕹️','🎭','🎪','🎠','🎡','🎢',
+    ],
   },
   {
     label: '🃏 Poker',
-    emojis: ['🃏','🎰','🎲','♠️','♥️','♦️','♣️','💸','🎴','🀄'],
+    emojis: [
+      '🃏','🎰','🎲','♠️','♥️','♦️','♣️','💸','🎴','🀄','♟️','🎯','🃟','🪬','🤞','😈','🤑','💰',
+      '💵','💶','💷','🏆','🥇','🪙','💳','📊','📉','📈','🤠','😎','😏','🫡','🥸',
+    ],
   },
   {
     label: '❤️ Hearts',
-    emojis: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','💕','💘','💝'],
+    emojis: [
+      '❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','❤️‍🔥','❤️‍🩹','💔','💕','💞','💓','💗','💖','💘',
+      '💝','💟','☮️','✝️','☪️','🕉️','☯️','🆘','♾️','💠','🔵','🔴','🟠','🟡','🟢','🟣','⚫','⚪',
+    ],
   },
   {
     label: '🐾 Animals',
-    emojis: ['🦁','🐯','🦊','🐸','🐔','🦆','🦅','🦈','🐺','🦝','🐢','🦄','🐉','🦍'],
+    emojis: [
+      '🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐻‍❄️','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉',
+      '🙊','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🪱','🐛','🦋','🐌',
+      '🐞','🐜','🪲','🦟','🦗','🕷️','🦂','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡',
+      '🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🦣','🐘','🦛','🦏','🐪','🐫',
+      '🦒','🦘','🦬','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🦙','🐐','🦌','🐕','🐩','🦮','🐕‍🦺','🐈',
+      '🐈‍⬛','🐓','🦃','🦤','🦚','🦜','🦢','🦩','🕊️','🐇','🦝','🦨','🦡','🦫','🦦','🦥','🐁','🐀',
+      '🐿️','🦔','🐾','🐉','🐲','🌵','🎄','🌲','🌳','🌴',
+    ],
+  },
+  {
+    label: '🌿 Nature',
+    emojis: [
+      '🌸','🌺','🌻','🌹','🥀','🌷','🌱','🪴','🌿','☘️','🍀','🎍','🎋','🍃','🍂','🍁','🍄','🐚',
+      '🪸','🌾','💐','🌞','🌝','🌛','🌜','🌚','🌕','🌖','🌗','🌘','🌑','🌒','🌓','🌔','🌙','🌟',
+      '⭐','🌠','🌌','⛅','🌤️','🌥️','🌦️','🌧️','⛈️','🌩️','🌨️','❄️','☃️','⛄','🌬️','💨','💧','💦',
+      '🌊','🌈','☀️','🌡️','⚡','🔥','🌪️','🌫️','🌋','🏔️','⛰️','🗻','🏕️','🏖️','🏜️','🏝️','🌍',
+      '🌎','🌏','🪐','💫','☄️',,
+    ],
+  },
+  {
+    label: '🍕 Food',
+    emojis: [
+      '🍕','🍔','🌭','🍟','🌮','🌯','🫔','🥙','🧆','🥚','🍳','🥘','🫕','🥗','🥫','🍝','🍜','🍲',
+      '🍛','🍣','🍱','🥟','🦪','🍤','🍙','🍚','🍘','🍥','🥮','🍢','🧁','🍰','🎂','🍮','🍭','🍬',
+      '🍫','🍿','🍩','🍪','🌰','🥜','🍯','🧂','🥐','🥖','🍞','🥨','🥯','🧀','🥩','🥓','🍗',
+      '🍖','🌽','🥕','🧅','🥔','🍠','🥑','🍆','🥦','🥬','🥒','🌶️','🫑','🧄','🍅','🫒','🫚',
+      '🍇','🍓','🫐','🍈','🍒','🍑','🥭','🍍','🥥','🥝','🍋','🍊','🍌','🍉','🍎','🍏','🍐',
+      '🍺','🍻','🥂','🍷','🥃','🍸','🍹','🧉','🍾','🧊','☕','🍵','🧃','🥤','🧋','🍶',
+    ],
+  },
+  {
+    label: '🚗 Travel',
+    emojis: [
+      '🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🏍️','🛵','🚲','🛴',
+      '🛺','🚨','🚔','🚍','🚘','🚖','🚡','🚠','🚟','🚃','🚋','🚞','🚝','🚄','🚅','🚈','🚂','🚆',
+      '🚇','🚊','🚉','✈️','🛫','🛬','💺','🛩️','🛸','🚀','🛶','⛵','🚤','🛥️','🛳️','⛴️','🚢','⚓',
+      '🪝','⛽','🚧','🗺️','🧭','🏔️','⛰️','🌋','🗻','🏕️','🏖️','🏗️','🏘️','🏚️','🏠','🏡','🏢','🏣',
+      '🏤','🏥','🏦','🏨','🏩','🏪','🏫','🏬','🏭','🏯','🏰','💒','🗼','🗽','⛪','🕌','🛕','🕍',
+      '⛩️','🗾','🎌','🌁','🌃','🏙️','🌄','🌅','🌆','🌇','🌉','🎠','🎡','🎢','🎪',
+    ],
+  },
+  {
+    label: '⚽ Sports',
+    emojis: [
+      '⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🪀','🏓','🏸','🏒','🥍','🏑','🏏','🪃',
+      '🥅','⛳','🪁','🎣','🤿','🎽','🎿','🛷','🥌','🎯','🏹','🥊','🥋','🎖️','🏆','🥇','🥈',
+      '🥉','🎗️','🎟️','🎫','🎪','🤸','⛷️','🏂','🪂','🏋️','🤼','🤺','🤾','⛹️','🏌️','🏇','🧘','🏄',
+      '🏊','🚴',,'🏅',,'🪄','🎩','🎭','🎬','🎤','🎧','🎼','🎹','🥁','🪘',
+    ],
+  },
+  {
+    label: '🎵 Music',
+    emojis: [
+      '🎵','🎶','🎼','🎹','🪗','🥁','🪘','🎷','🎺','🎸','🪕','🎻','🪈','🎤','🎧','📻','🎙️','🎚️',
+      '🎛️','📣','📢','🔔','🔕',,,,,,,
+      '🎭','🎬','🎥','📽️','🎞️','📺','📷','📸','📹','🎮','🕹️','👾','🤖','🎠','🎡','🎢','🎪','🎨',
+    ],
+  },
+  {
+    label: '💡 Objects',
+    emojis: [
+      '💡','🔦','🕯️','🪔','💻','🖥️','🖨️','⌨️','🖱️','💾','💿','📀','📱','📲','📞','☎️','📟','📠',
+      '📺','📻','🧭','⏱️','⏰','⌚','⏳','📡','🔋','🔌',,,'🧯','💰','💴','💵',
+      '💶','💷','💸','💳','🪙','💹','📊','📈','📉','🗒️','📋','📌','📍','🗓️','📅','📆','🗑️','📂',
+      '📁','🗂️','🗃️','📦','📫','📬','📮','🗳️','✏️','🖊️','🖋️','🖌️','🖍️','📝','🔍','🔎','🔏','🔐',
+      '🔒','🔓','🔑','🗝️','🔨','🪓','⛏️','⚒️','🛠️','🗡️','⚔️','🛡️','🔧','🔩','⚙️','🗜️','⚖️',
+      '🦯','🔗','⛓️','🪝','🧲','🪜','🧰','🪤','🪣','🧴','🧷','🧹','🧺','🧻','🚽','🚿','🛁','🧼',
+    ],
+  },
+  {
+    label: '🔣 Symbols',
+    emojis: [
+      '❗','❕','❓','❔','‼️','⁉️','🔅','🔆','⚠️','🚫','⛔','🔞','📵','🚭','🚯','🚱','🚳','🔇',
+      '📳','📴','🔃','🔄','🔙','🔚','🔛','🔜','🔝','🆗','🆕','🆙','🆒','🆓','🔱','🏁','🚩','🎌',
+      '🏴','🏳️','🔰','♻️','✅','🆘','⭕','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🔺','🔻',
+      '🔷','🔶','🔹','🔸','▪️','▫️','◾','◽','◼️','◻️','♈','♉','♊','♋','♌','♍','♎','♏','♐','♑',
+      '♒','♓','⛎','🔯','🧿','🪬','☯️','✡️','☮️','🛐','⚜️','🏵️','💠','🔘','🔲','🔳','⬛','⬜',
+    ],
   },
   {
     label: '💀 Dark',
-    emojis: ['💀','👻','🤡','😵','🤮','💩','🥀','🙄','😒','🗿','🫳','😐'],
+    emojis: [
+      '💀','☠️','👻','🤡','😈','👿','🥴','😵','😵‍💫','🤮','💩','🗿','🪨','🌑','🖤','🖕','🤬','😡',
+      '😠','😤','🤦','🤷','🙄','😒','😑','😐','😶','😶‍🌫️','🌫️','🌧️','⛈️','🌩️','❄️','🦴','🩸',
+      '🪦','⚰️','⚱️','💔','🥀','🌪️','🌋','☄️','💣','🧨','💥','🔫','🗡️','⚔️','🛡️','⛓️','🔒',
+      '😰','😨','😱','😳','🫨','🤯','😖','😫','😩','😞','😔','😟','🙁','☹️','😢','😭','😓','😥',
+    ],
   },
   { label: '🂠 Cards', emojis: [] },
   { label: '📸 Images', emojis: [] },
 ];
 
-// Keywords for search — kept minimal but practical
+const CARDS_IDX = EMOJI_CATEGORIES.length - 2;
+const IMAGES_IDX = EMOJI_CATEGORIES.length - 1;
+
+// Keyword map for search — emoji → search terms
 const EMOJI_KEYWORDS: Record<string, string[]> = {
-  '😂': ['laugh','crying','joy','funny','lol','haha'],
-  '🤣': ['rofl','rolling','laugh','funny'],
-  '😭': ['cry','sad','sobbing','tears'],
-  '😱': ['shock','scared','scream','horror','gasp'],
-  '😤': ['angry','steam','huff','annoyed'],
-  '😎': ['cool','sunglasses','chill','swag'],
-  '🥸': ['disguise','nerdy','glasses'],
-  '🤩': ['stars','starstruck','wow','amazing','excited'],
-  '😏': ['smirk','sly','smug'],
-  '🥹': ['emotional','touching','grateful'],
-  '😬': ['grimace','awkward','cringe'],
-  '🤯': ['mind blown','shocked','explosion'],
-  '🫡': ['salute','respect','sir'],
-  '🥳': ['party','celebrate','birthday'],
-  '😈': ['devil','evil','mischief','villain'],
-  '😇': ['angel','innocent','halo','good'],
-  '🫠': ['melt','melting','nervous'],
-  '🙃': ['upside down','sarcastic','silly'],
-  '👏': ['clap','applause','bravo'],
-  '👍': ['thumbs up','good','yes','like','approve'],
-  '👎': ['thumbs down','bad','no','dislike'],
-  '🙌': ['raise','hands','celebration','praise'],
-  '🤌': ['italian','chef','perfect','kiss'],
-  '🫶': ['heart hands','love'],
-  '👋': ['wave','hello','bye','hi'],
-  '🤙': ['call','hang loose','shaka'],
-  '🫵': ['you','point','blame'],
-  '✌️': ['peace','victory','two','v'],
-  '🤞': ['fingers crossed','hope','luck','wish'],
-  '🫰': ['snap','fingers'],
-  '🤦': ['facepalm','forehead','stupid','omg'],
-  '🤷': ['shrug','dunno','whatever','idk'],
-  '💪': ['muscle','strong','flex','power'],
-  '🎉': ['party','celebrate','confetti','tada'],
-  '🎊': ['confetti','celebration','festive'],
-  '🏆': ['trophy','win','winner','champion','gold'],
-  '💰': ['money','bag','cash','rich'],
-  '🤑': ['money mouth','greedy','rich','cash'],
-  '🔥': ['fire','hot','flame','lit'],
-  '⚡': ['lightning','electric','bolt','fast','zap'],
-  '💥': ['explosion','boom','blast'],
-  '🚀': ['rocket','launch','fast','moon'],
-  '💎': ['diamond','gem','rich','bling'],
-  '👑': ['crown','king','queen','royal'],
-  '🌟': ['star','glowing','shine','glow'],
-  '⭐': ['star','yellow'],
-  '✨': ['sparkle','glitter','magic'],
-  '💯': ['100','perfect','real','based'],
-  '🃏': ['joker','card','wild'],
-  '🎰': ['slot','casino','gamble'],
-  '🎲': ['dice','roll','gamble','random','lucky'],
-  '♠️': ['spade','suit'],
-  '♥️': ['heart','suit','love'],
-  '♦️': ['diamond','suit'],
-  '♣️': ['club','suit'],
-  '💸': ['money','flying','cash','spend','lose'],
-  '🎴': ['card','flower'],
-  '🀄': ['mahjong','tile'],
-  '❤️': ['heart','love','red'],
-  '🧡': ['orange','heart','love'],
-  '💛': ['yellow','heart','love'],
-  '💚': ['green','heart','love'],
-  '💙': ['blue','heart','love'],
-  '💜': ['purple','heart','love'],
-  '🖤': ['black','heart','dark'],
-  '🤍': ['white','heart'],
-  '💔': ['broken heart','heartbreak','sad'],
-  '💕': ['two hearts','love'],
-  '💘': ['heart arrow','love','cupid'],
-  '💝': ['heart ribbon','gift','love'],
-  '🦁': ['lion','animal','roar','king'],
-  '🐯': ['tiger','animal','stripes'],
-  '🦊': ['fox','animal','clever','sly'],
-  '🐸': ['frog','animal','green','kermit'],
-  '🐔': ['chicken','bird','cluck'],
-  '🦆': ['duck','bird','quack'],
-  '🦅': ['eagle','bird','freedom','bald'],
-  '🦈': ['shark','fish','ocean','danger'],
-  '🐺': ['wolf','animal','howl'],
-  '🦝': ['raccoon','trash panda','animal'],
-  '🐢': ['turtle','slow','reptile'],
-  '🦄': ['unicorn','magical','rainbow','rare'],
-  '🐉': ['dragon','mythical','fire'],
-  '🦍': ['gorilla','ape','strong','monkey'],
-  '💀': ['skull','dead','death','bones','rip'],
-  '👻': ['ghost','spooky','scary','halloween'],
-  '🤡': ['clown','joker','funny','creepy'],
-  '😵': ['dead','dizzy','out','ko'],
-  '🤮': ['sick','vomit','gross','disgusting'],
-  '💩': ['poop','shit','funny','crap'],
-  '🥀': ['dead flower','wilted','sad','rose'],
-  '🙄': ['eye roll','whatever','bored','ugh'],
-  '😒': ['unimpressed','meh','whatever','boring'],
-  '🗿': ['moai','stone','statue','easter island','bruh'],
-  '🫳': ['drop','dropping','release'],
-  '😐': ['neutral','blank','expressionless','meh'],
+  // Faces
+  '😀':['happy','grin','smile'],'😃':['happy','smile','open'],'😄':['happy','laugh','smile'],'😁':['grin','happy'],
+  '😆':['laugh','funny','happy'],'😅':['sweat','nervous','phew'],'🤣':['rofl','laugh','funny'],'😂':['joy','laugh','cry','funny'],
+  '🙂':['smile','slight'],'🙃':['upside','sarcastic','silly'],'🫠':['melt','nervous'],'😉':['wink'],
+  '😊':['smile','blush','happy'],'😇':['angel','innocent','halo'],'🥰':['love','hearts','adore'],'😍':['heart eyes','love'],
+  '🤩':['star','starstruck','wow','excited'],'😘':['kiss','love','blow'],'😗':['kiss'],'😚':['kiss','closed eyes'],
+  '😙':['kiss','smile'],'🥲':['smile','tear','bittersweet'],'😋':['yum','tasty','tongue'],'😛':['tongue','playful'],
+  '😜':['wink','tongue','playful'],'🤪':['crazy','zany','wild'],'😝':['squint','tongue'],'🤑':['money','rich','greedy'],
+  '🤗':['hug','happy','friendly'],'🫡':['salute','respect'],'🤭':['oops','giggle','secret'],'🫢':['shocked','secret'],
+  '🫣':['peek','shy'],'🤫':['shh','quiet','secret'],'🤔':['think','hmm','ponder'],'🫤':['meh','neutral'],
+  '😐':['neutral','blank','expressionless'],'😑':['blank','expressionless','deadpan'],'😶':['silent','no mouth'],
+  '🫥':['invisible','blank'],'😏':['smirk','sly','smug'],'😒':['unimpressed','meh','boring'],'🙄':['eye roll','whatever'],
+  '😬':['grimace','awkward','cringe'],'🤥':['lie','pinocchio'],'🫨':['shaking'],'😌':['relieved','peaceful'],
+  '😔':['sad','pensive'],'😪':['sleepy','tired'],'🤤':['drool','yum'],'😴':['sleep','zzz'],
+  '😷':['sick','mask','covid'],'🤒':['sick','fever','temperature'],'🤕':['hurt','bandage','injury'],
+  '🤢':['nausea','sick','gross'],'🤮':['vomit','sick','gross'],'🤧':['sneeze','sick','cold'],
+  '🥵':['hot','sweating','fire'],'🥶':['cold','freeze','blue'],'🥴':['woozy','drunk','dizzy'],
+  '🤠':['cowboy','yeehaw','western'],'🥳':['party','celebrate','birthday'],'🥸':['disguise','glasses','nerdy'],
+  '😎':['cool','sunglasses','chill'],'🤓':['nerd','glasses','smart'],'🧐':['monocle','fancy','curious'],
+  '😕':['confused','uncertain'],'😟':['worried','concerned'],'🙁':['frown','sad'],
+  '☹️':['sad','unhappy','frown'],'😮':['surprise','open mouth'],'😯':['surprise','hushed'],
+  '😲':['shock','astonish'],'😳':['flushed','embarrass','shock'],'🥺':['pleading','puppy','eyes'],
+  '🥹':['hold tears','emotional','grateful'],'😦':['frown','open mouth'],'😧':['anguish'],
+  '😨':['fear','scared','anxious'],'😰':['nervous','sweat','anxious'],'😥':['sad','relieved'],
+  '😖':['confounded'],'😣':['persevere'],'😞':['disappointed','sad'],'😓':['downcast','sweat'],
+  '😩':['weary','tired'],'😫':['tired','exhausted'],'🥱':['yawn','bored','tired'],
+  '😤':['steam','angry','huff'],'😡':['angry','mad','rage'],'😠':['angry','mad'],
+  '💀':['skull','dead','death','bones','rip'],'☠️':['skull crossbones','death','poison'],
+  '💩':['poop','shit','crap','funny'],'🤡':['clown','joker','creepy'],'👹':['ogre','monster','demon'],
+  '👺':['goblin','demon','red'],'👻':['ghost','spooky','halloween'],'👽':['alien','extraterrestrial'],
+  '👾':['alien','game','space invader'],'🤖':['robot','ai','bot'],
+  // Hands
+  '👋':['wave','hello','bye','hi'],'🤚':['hand','stop','raised'],'🖐️':['hand','five','spread'],
+  '✋':['hand','stop','high five'],'🖖':['vulcan','spock','live long'],'🫱':['hand','right'],
+  '🫲':['hand','left'],'🫳':['drop','hand down'],'🫴':['palm','offer'],'🫷':['push left'],
+  '🫸':['push right'],'👌':['ok','perfect','okay'],'🤌':['italian','chef','perfect'],
+  '🤏':['small','pinch','tiny'],'✌️':['peace','victory','two'],'🤞':['fingers crossed','luck','hope'],
+  '🫰':['snap','fingers'],'🤟':['love you','ily'],'🤘':['rock','horns','metal'],
+  '🤙':['call','hang loose','shaka'],'👈':['point left','this way'],'👉':['point right'],
+  '👆':['point up'],'🖕':['middle finger','rude'],'👇':['point down'],'☝️':['point up','one'],
+  '🫵':['point you','blame'],'👍':['thumbs up','good','yes','like'],'👎':['thumbs down','bad','no','dislike'],
+  '✊':['fist','power'],'👊':['punch','fist'],'🤛':['fist left'],'🤜':['fist right'],
+  '👏':['clap','applause','bravo'],'🙌':['raise','praise','celebration'],'🫶':['heart hands','love'],
+  '👐':['open hands'],'🤲':['cup hands','pray'],'🙏':['pray','thanks','namaste'],
+  '✍️':['write','pen'],'💅':['nails','fancy','sassy'],'🤳':['selfie'],'💪':['muscle','strong','flex'],
+  '🦾':['robot arm','prosthetic'],'👀':['eyes','look','watch'],'👁️':['eye'],'👅':['tongue'],
+  '👄':['lips','mouth'],'💋':['kiss mark','lips'],
+  // People
+  '👶':['baby','infant'],'🧒':['child'],'👦':['boy'],'👧':['girl'],
+  '🧔':['beard','man'],'👱':['blond'],'🧓':['elder'],'👴':['old man'],
+  '👵':['old woman','grandma'],'👮':['police','cop','officer'],'🕵️':['detective','spy'],
+  '💂':['guard','palace'],'🥷':['ninja'],'👷':['construction','worker'],
+  '🤴':['prince'],'👸':['princess'],'🧙':['wizard','witch','magic'],
+  '🧝':['elf'],'🧛':['vampire','dracula'],'🧟':['zombie','undead'],
+  '🧞':['genie'],'🧜':['mermaid','merman'],'🧚':['fairy'],'👼':['angel','baby'],
+  '🎅':['santa','christmas'],'🤶':['mrs claus','christmas'],'🦸':['superhero'],
+  '🦹':['villain','supervillain'],'💆':['massage','relax'],'💇':['haircut'],
+  '🚶':['walk'],'🏃':['run','sprint'],'💃':['dance','salsa'],'🕺':['dance','disco'],
+  '🧘':['yoga','meditate','zen'],'🛀':['bath'],'💏':['kiss couple'],'💑':['couple love'],
+  // Hype
+  '🎉':['party','celebrate','confetti','tada'],'🎊':['celebration','festive','confetti'],
+  '🎈':['balloon'],'🎆':['fireworks'],'🎇':['sparkler'],'✨':['sparkle','glitter','magic'],
+  '🌟':['star','glow','shine'],'⭐':['star'],'💫':['dizzy','star','spinning'],
+  '🌠':['shooting star'],'🔥':['fire','hot','flame','lit'],'⚡':['lightning','electric','bolt','zap'],
+  '💥':['explosion','boom','blast'],'💯':['100','perfect','real'],'🏆':['trophy','win','champion'],
+  '🥇':['gold','first','winner'],'🥈':['silver','second'],'🥉':['bronze','third'],
+  '💎':['diamond','gem','bling'],'💰':['money bag','rich'],'💵':['dollar','cash'],
+  '🤑':['money mouth','greedy'],'💸':['flying money','spend','lose'],
+  '🚀':['rocket','launch','moon','fast'],'🛸':['ufo','alien'],'☄️':['comet','meteor'],
+  // Poker
+  '🃏':['joker','wild card'],'🎰':['slot','casino','gamble'],'🎲':['dice','roll','random','lucky'],
+  '♠️':['spade','suit'],'♥️':['heart suit'],'♦️':['diamond suit'],'♣️':['club suit'],
+  '🎴':['flower card'],'🀄':['mahjong'],'♟️':['chess','strategy'],
+  // Hearts
+  '❤️':['heart','love','red'],'🧡':['orange heart'],'💛':['yellow heart'],'💚':['green heart'],
+  '💙':['blue heart'],'💜':['purple heart'],'🖤':['black heart','dark'],'🤍':['white heart'],
+  '🤎':['brown heart'],'❤️‍🔥':['heart fire','passion'],'❤️‍🩹':['healing heart'],
+  '💔':['broken heart','heartbreak'],'💕':['two hearts'],'💞':['revolving hearts'],
+  '💓':['beating heart'],'💗':['growing heart'],'💖':['sparkling heart'],
+  '💘':['heart arrow','cupid'],'💝':['heart ribbon','gift'],
+  // Animals
+  '🐶':['dog','puppy'],'🐱':['cat','kitten'],'🐭':['mouse','rat'],'🐹':['hamster'],
+  '🐰':['rabbit','bunny'],'🦊':['fox'],'🐻':['bear'],'🐼':['panda'],
+  '🐻‍❄️':['polar bear'],'🐨':['koala'],'🐯':['tiger'],'🦁':['lion','roar'],
+  '🐮':['cow','moo'],'🐷':['pig','oink'],'🐸':['frog','kermit'],'🐵':['monkey','ape'],
+  '🙈':['see no evil','monkey'],'🙉':['hear no evil','monkey'],'🙊':['speak no evil','monkey'],
+  '🐔':['chicken','cluck'],'🐧':['penguin'],'🐦':['bird'],'🐤':['chick','baby bird'],
+  '🦆':['duck','quack'],'🦅':['eagle'],'🦉':['owl','wise'],'🦇':['bat'],
+  '🐺':['wolf','howl'],'🐗':['boar','wild pig'],'🐴':['horse'],'🦄':['unicorn','magical'],
+  '🐝':['bee','honey'],'🦋':['butterfly'],'🐌':['snail','slow'],'🐞':['ladybug'],
+  '🐜':['ant'],'🕷️':['spider'],'🦂':['scorpion'],'🐢':['turtle','slow'],
+  '🐍':['snake'],'🦎':['lizard'],'🦖':['t-rex','dinosaur'],'🦕':['brachiosaurus','dinosaur'],
+  '🐙':['octopus'],'🦑':['squid'],'🦐':['shrimp'],'🦞':['lobster'],
+  '🦀':['crab'],'🐡':['blowfish'],'🐠':['clownfish','nemo'],'🐟':['fish'],
+  '🐬':['dolphin'],'🐳':['whale'],'🐋':['whale big'],'🦈':['shark','danger'],
+  '🐊':['crocodile','alligator'],'🐅':['tiger','stripes'],'🐆':['leopard','spots'],
+  '🦓':['zebra'],'🦍':['gorilla','ape'],'🦧':['orangutan'],'🦣':['mammoth'],
+  '🐘':['elephant'],'🦛':['hippo'],'🦏':['rhino'],'🐪':['camel','hump'],
+  '🦒':['giraffe','tall'],'🦘':['kangaroo'],'🦬':['bison','buffalo'],
+  '🐎':['horse','racing'],'🐖':['pig'],'🐏':['ram','sheep'],'🐑':['sheep','lamb'],
+  '🦙':['llama'],'🐐':['goat'],'🦌':['deer'],'🐕':['dog'],'🐩':['poodle'],
+  '🐈':['cat'],'🐈‍⬛':['black cat'],'🐓':['rooster'],'🦃':['turkey'],
+  '🦚':['peacock'],'🦜':['parrot'],'🦢':['swan'],'🦩':['flamingo'],
+  '🕊️':['dove','peace'],'🐇':['rabbit'],'🦝':['raccoon','trash panda'],
+  '🦨':['skunk'],'🦡':['badger'],'🦫':['beaver'],'🦦':['otter'],
+  '🦥':['sloth','slow'],'🐁':['mouse'],'🐀':['rat'],'🐿️':['chipmunk'],
+  '🦔':['hedgehog'],'🐾':['paw','footprint'],'🐉':['dragon','fire'],'🐲':['dragon'],
+  // Nature
+  '🌸':['cherry blossom','flower','pink'],'🌺':['hibiscus','flower'],'🌻':['sunflower'],
+  '🌹':['rose','flower'],'🥀':['wilted rose','dead flower','sad'],'🌷':['tulip'],
+  '🌱':['seedling','grow'],'🪴':['potted plant'],'🌿':['herb','leaf'],'☘️':['shamrock','irish','lucky'],
+  '🍀':['clover','lucky'],'🍃':['leaves'],'🍂':['fallen leaf','autumn'],'🍁':['maple','autumn'],
+  '🍄':['mushroom'],'🐚':['shell'],'🌾':['wheat','grain'],'💐':['bouquet','flowers'],
+  '☀️':['sun','sunny'],'🌤️':['sun cloud'],'🌧️':['rain','cloud'],'⛈️':['storm','thunder'],
+  '❄️':['snow','ice','cold'],'☃️':['snowman'],'🌈':['rainbow'],'💨':['wind'],
+  '💧':['drop','water'],'🌊':['wave','ocean'],'🌍':['earth','globe','world'],
+  '🌎':['america','globe'],'🌏':['asia','globe'],'🪐':['planet','saturn'],
+  '🌙':['moon','night','crescent'],'🌟':['star','shine'],'☄️':['comet','meteor'],
+  '🌋':['volcano'],'🏔️':['mountain','snow'],'🏖️':['beach','sand'],
+  '🏜️':['desert'],'🏝️':['island','tropical'],
+  // Food
+  '🍕':['pizza'],'🍔':['burger','hamburger'],'🌭':['hot dog','hotdog'],'🍟':['fries','chips'],
+  '🌮':['taco'],'🌯':['wrap','burrito'],'🥙':['flatbread','wrap'],'🥚':['egg'],
+  '🍳':['fry','cook','breakfast'],'🥘':['stew','pot'],'🥗':['salad','healthy'],
+  '🍝':['pasta','spaghetti'],'🍜':['noodles','ramen'],'🍲':['stew','pot'],
+  '🍛':['curry'],'🍣':['sushi'],'🍱':['bento','box'],'🥟':['dumpling'],
+  '🍙':['rice ball'],'🍚':['rice'],'🧁':['cupcake'],'🍰':['cake','slice'],
+  '🎂':['birthday cake'],'🍭':['lollipop','candy'],'🍬':['candy'],'🍫':['chocolate'],
+  '🍿':['popcorn','movie'],'🍩':['donut'],'🍪':['cookie'],'🍯':['honey'],
+  '🥐':['croissant'],'🥖':['baguette','bread'],'🍞':['bread'],'🧀':['cheese'],
+  '🥩':['meat','steak'],'🥓':['bacon'],'🍗':['chicken drumstick'],'🍖':['meat bone'],
+  '🌽':['corn'],'🥕':['carrot'],'🍅':['tomato'],'🥑':['avocado'],
+  '🍇':['grapes'],'🍓':['strawberry'],'🫐':['blueberry'],'🍒':['cherry'],
+  '🍑':['peach'],'🥭':['mango'],'🍍':['pineapple'],'🥥':['coconut'],
+  '🍋':['lemon'],'🍊':['orange'],'🍌':['banana'],'🍉':['watermelon'],
+  '🍎':['apple','red'],'🍏':['apple','green'],'🍐':['pear'],
+  '🍺':['beer','drink'],'🍻':['cheers','beer'],'🥂':['champagne','toast','celebrate'],
+  '🍷':['wine','red'],'🥃':['whiskey','spirits'],'🍸':['cocktail','martini'],
+  '🍹':['tropical drink'],'☕':['coffee','cafe'],'🍵':['tea'],'🧋':['boba','bubble tea'],
+  '🧊':['ice','cold','cube'],
+  // Travel
+  '🚗':['car','drive','vehicle'],'🚕':['taxi','cab'],'🚙':['suv','car'],
+  '🚌':['bus'],'🏎️':['racing','formula','speed'],'🚓':['police car'],
+  '🚑':['ambulance','emergency'],'🚒':['fire truck'],'🚲':['bicycle','bike'],
+  '🛵':['moped','scooter'],'🏍️':['motorcycle'],'🛴':['scooter'],
+  '✈️':['airplane','fly','travel','plane'],'🛫':['takeoff'],'🛬':['landing'],
+  '💺':['seat','airplane'],'🚀':['rocket','space'],'🛸':['ufo','flying saucer'],
+  '🛶':['canoe'],'⛵':['sailboat'],'🚤':['boat','speedboat'],
+  '🚢':['ship','cruise'],'⚓':['anchor','navy'],
+  '🏔️':['mountain','peak'],'🌋':['volcano'],'🏕️':['camping','tent'],
+  '🏖️':['beach'],'🏜️':['desert'],'🏝️':['island'],'🗺️':['map'],
+  '🏠':['house','home'],'🏢':['office','building'],'🏥':['hospital'],
+  '🏦':['bank'],'🏨':['hotel'],'🏪':['store','shop'],'🏫':['school'],
+  '🏰':['castle'],'🗼':['tower','eiffel'],'🗽':['liberty','statue'],
+  '🌃':['night city'],'🏙️':['city','skyline'],'🌉':['bridge'],
+  // Sports
+  '⚽':['soccer','football'],'🏀':['basketball'],'🏈':['american football'],
+  '⚾':['baseball'],'🎾':['tennis'],'🏐':['volleyball'],'🏉':['rugby'],
+  '🥏':['frisbee'],'🎱':['pool','billiards'],'🏓':['ping pong','table tennis'],
+  '🏸':['badminton'],'🥊':['boxing','gloves'],'🥋':['martial arts','karate'],
+  '⛳':['golf'],'🎣':['fishing'],'🤿':['dive','scuba'],'🎽':['jersey','running'],
+  '🎿':['ski'],'🏆':['trophy','win'],'🥇':['gold','first'],'🏅':['medal'],
+  '🤸':['gymnastics','cartwheel'],'⛷️':['skiing'],'🏂':['snowboard'],
+  '🏋️':['weightlifting','gym'],'🤼':['wrestling'],'🧘':['yoga','meditate'],
+  '🏄':['surf'],'🏊':['swim'],'🚴':['cycling','bike'],
+  // Music
+  '🎵':['music','note'],'🎶':['music','notes'],'🎼':['score','sheet music'],
+  '🎹':['piano','keys'],'🥁':['drums'],'🪘':['drum'],'🎷':['saxophone','sax'],
+  '🎺':['trumpet'],'🎸':['guitar','rock'],'🎻':['violin'],'🎤':['microphone','sing'],
+  '🎧':['headphones','listen'],'📻':['radio'],'🎙️':['studio','mic'],
+  '🎭':['theater','drama'],'🎬':['movie','film','action'],'🎥':['camera','film'],
+  '📺':['tv','television'],'📷':['camera','photo'],'📸':['camera','selfie'],
+  '🎮':['video game','controller'],'🕹️':['joystick','game'],'🎨':['art','paint','palette'],
+  // Objects
+  '💡':['idea','light','bulb'],'🔦':['flashlight','torch'],'🕯️':['candle'],
+  '💻':['laptop','computer'],'🖥️':['desktop','monitor'],'📱':['phone','mobile'],
+  '📞':['telephone','call'],'⌚':['watch','time'],'⏰':['alarm','time'],
+  '⏳':['hourglass','time','wait'],'📡':['satellite','antenna'],'🔋':['battery'],
+  '🔌':['plug','power'],'💰':['money bag'],'💳':['credit card'],
+  '🪙':['coin'],'💹':['chart','stocks'],'📊':['bar chart'],'📈':['trending up'],
+  '📉':['trending down'],'📝':['memo','note','write'],'🔍':['search','magnify'],
+  '🔑':['key'],'🔨':['hammer'],'⚙️':['gear','settings'],'🔧':['wrench','tool'],
+  '🔩':['bolt','screw'],'⚖️':['scales','justice'],'🔗':['link','chain'],
+  '🧲':['magnet'],'🔒':['lock','secure'],'🔓':['unlock'],'📦':['box','package'],
+  '📫':['mailbox'],'🗑️':['trash','delete'],'🎩':['top hat','magic'],
+  // Symbols
+  '❗':['exclamation','important'],'❓':['question'],'⚠️':['warning','caution'],
+  '🚫':['forbidden','banned','no'],'⛔':['no entry','stop'],'✅':['check','done','yes'],
+  '🆘':['sos','help','emergency'],'⭕':['circle','correct'],'♻️':['recycle','green'],
+  '🔴':['red circle'],'🟠':['orange circle'],'🟡':['yellow circle'],
+  '🟢':['green circle'],'🔵':['blue circle'],'🟣':['purple circle'],
+  '⚫':['black circle'],'⚪':['white circle'],'💠':['diamond blue'],
+  '🔰':['beginner','japan'],'🔱':['trident'],'🏁':['checkered flag','finish'],
+  '🚩':['red flag'],'🏴':['black flag'],'🏳️':['white flag'],
+  // Dark
+  '☠️':['skull crossbones','death'],'👻':['ghost','spooky'],'🤡':['clown','joker'],
+  '😈':['devil','evil'],'👿':['angry devil'],'🥴':['woozy','drunk'],
+  '😵':['dead','ko','dizzy'],'🤮':['vomit','sick'],'💩':['poop','crap'],
+  '🗿':['moai','stone','bruh','based'],'🪨':['rock','stone'],
+  '🌑':['dark moon','new moon'],'🖤':['black heart'],'🖕':['middle finger','rude'],
+  '🤬':['swear','cursing','angry'],'💀':['skull','death','rip'],
+  '🩸':['blood','drop','red'],'🪦':['gravestone','rip','grave'],'⚰️':['coffin','death'],
+  '⚱️':['urn','ashes'],'💔':['broken heart'],'🥀':['dead flower','wilted'],
+  '💣':['bomb','explosion'],'🧨':['firecracker','explosion'],'💥':['boom','blast'],
+  '🔫':['gun','pistol'],'🗡️':['dagger','knife'],'⚔️':['swords','battle'],
+  '😰':['anxious','nervous','sweat'],'😨':['scared','fear'],'😱':['scream','horror'],
+  '😳':['flushed','shock'],'😖':['confounded'],'😫':['tired','exhausted'],
+  '😢':['cry','tear','sad'],'😭':['sob','cry'],
 };
 
-const CARDS_IDX = 7;
-const IMAGES_IDX = 8;
-
-// All searchable emojis flattened (categories 0–6)
-const ALL_SEARCHABLE_EMOJIS = EMOJI_CATEGORIES.slice(0, CARDS_IDX).flatMap(c => c.emojis);
+// All searchable emojis flattened and deduplicated (emojis can appear in multiple categories)
+const ALL_SEARCHABLE_EMOJIS = [...new Set(EMOJI_CATEGORIES.slice(0, CARDS_IDX).flatMap(c => c.emojis))];
 
 function searchEmojis(query: string): string[] {
   const q = query.toLowerCase().trim();
@@ -234,7 +461,6 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
 
   useEffect(() => { saveCustomImages(customImages); }, [customImages]);
 
-  // Auto-focus search when panel opens, clear query on close
   useEffect(() => {
     if (open) {
       setTimeout(() => searchInputRef.current?.focus(), 60);
@@ -295,8 +521,6 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
   const isSearching = searchQuery.trim().length > 0;
   const searchResults = isSearching ? searchEmojis(searchQuery) : [];
 
-  const categories = EMOJI_CATEGORIES;
-
   if (disabled) return null;
 
   return (
@@ -325,7 +549,7 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
             transition={{ duration: 0.15 }}
             className="absolute bottom-10 right-0 z-50 rounded-xl border shadow-2xl overflow-hidden"
             style={{
-              width: 290,
+              width: 300,
               background: 'var(--ui-panel-modal)',
               borderColor: 'var(--ui-border)',
               backdropFilter: 'blur(12px)',
@@ -357,7 +581,7 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
             {isSearching ? (
               <div className="px-2 pb-2">
                 {searchResults.length > 0 ? (
-                  <div className="grid grid-cols-9 gap-0.5" style={{ maxHeight: 160, overflowY: 'auto' }}>
+                  <div className="grid grid-cols-9 gap-0.5" style={{ maxHeight: 180, overflowY: 'auto' }}>
                     {searchResults.map(emoji => (
                       <button
                         key={emoji}
@@ -369,7 +593,7 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
                     ))}
                   </div>
                 ) : (
-                  <div className="py-6 text-center text-[11px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                  <div className="py-5 text-center text-[11px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
                     No emojis found for "{searchQuery}"
                   </div>
                 )}
@@ -378,16 +602,17 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
               <>
                 {/* Category tabs */}
                 <div className="flex gap-0.5 px-1.5 pb-1.5 border-b overflow-x-auto scrollbar-none" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
-                  {categories.map((cat, i) => (
+                  {EMOJI_CATEGORIES.map((cat, i) => (
                     <button
                       key={i}
                       onClick={() => setActiveCategory(i)}
-                      className="shrink-0 text-[13px] px-2 py-1 rounded-lg transition-colors"
+                      className="shrink-0 text-[13px] px-1.5 py-1 rounded-lg transition-colors"
                       style={
                         activeCategory === i
                           ? { background: 'rgba(0,212,255,0.18)', color: '#00d4ff' }
                           : { color: 'rgba(255,255,255,0.4)', background: 'transparent' }
                       }
+                      title={cat.label.split(' ').slice(1).join(' ')}
                     >
                       {cat.label.split(' ')[0]}
                     </button>
@@ -396,8 +621,8 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
 
                 {/* Emoji grid */}
                 {activeCategory < CARDS_IDX && (
-                  <div className="p-2 grid grid-cols-9 gap-0.5" style={{ maxHeight: 160, overflowY: 'auto' }}>
-                    {categories[activeCategory].emojis.map((emoji) => (
+                  <div className="p-2 grid grid-cols-9 gap-0.5" style={{ maxHeight: 180, overflowY: 'auto' }}>
+                    {EMOJI_CATEGORIES[activeCategory].emojis.map((emoji) => (
                       <button
                         key={emoji}
                         onClick={() => sendReaction(emoji)}
