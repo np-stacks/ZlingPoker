@@ -14,7 +14,15 @@ const DECK_OPTIONS: { value: DeckType; label: string; sub: string; icon: string;
   { value: 'infinite', label: 'Infinite', sub: 'Unlimited cards, equal odds', icon: '∞', color: '#f59e0b', rgb: '245,158,11' },
 ];
 
-function NameInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+// Characters allowed in display names beyond alphanumeric + emoji:
+// space, ~ ! # ( ) [ ] { } / ? : ; , . = _ - + < >
+const ALLOWED_NAME_RE = /[^a-zA-Z0-9 ~!#()[\]{}\/?:;,.=_\-+<>\u00A0-\u{10FFFF}]/gu;
+
+function sanitiseName(raw: string): string {
+  return raw.replace(ALLOWED_NAME_RE, '');
+}
+
+function NameInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <div className="w-full">
       <label className="block text-[10px] uppercase tracking-[0.25em] font-bold mb-1.5" style={{ color: 'var(--ui-text-faint)' }}>
@@ -22,10 +30,11 @@ function NameInput({ value, onChange }: { value: string; onChange: (v: string) =
       </label>
       <input
         type="text"
-        placeholder="Enter display name…"
+        placeholder={placeholder || 'Enter display name…'}
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => onChange(sanitiseName(e.target.value))}
         maxLength={20}
+        autoFocus
         className="w-full rounded-xl px-3 py-2 sm:px-4 sm:py-3 text-sm sm:text-base font-semibold outline-none transition-all"
         style={{ background: 'var(--ui-input-bg)', border: '1.5px solid var(--ui-border)', color: 'var(--ui-text)', caretColor: '#00d4ff' }}
         onFocus={e => (e.currentTarget.style.borderColor = 'rgba(0,212,255,0.5)')}
@@ -180,6 +189,9 @@ export default function Home() {
   const [activeMode, setActiveMode] = useState<Mode>(null);
   const [themePanelOpen, setThemePanelOpen] = useState(false);
 
+  // Always start blank — saved name is shown as placeholder hint only
+  const [inputName, setInputName] = useState('');
+
   const [joinCode, setJoinCode] = useState('');
   const [deckType, setDeckType] = useState<DeckType>('regular');
   const [smallBlind, setSmallBlind] = useState(5);
@@ -187,17 +199,22 @@ export default function Home() {
   const [startingChips, setStartingChips] = useState(1000);
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
 
+  // Resolve the name to use: typed value, or fall back to saved name if blank
+  const resolvedName = inputName.trim() || playerName.trim();
+
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!playerName.trim() || joinCode.length !== 6 || !socket) return;
-    socket.emit('join-room', { code: joinCode.toUpperCase(), name: playerName, deviceId });
+    if (!resolvedName || joinCode.length !== 6 || !socket) return;
+    setPlayerName(resolvedName);
+    socket.emit('join-room', { code: joinCode.toUpperCase(), name: resolvedName, deviceId });
   };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!playerName.trim() || !socket) return;
+    if (!resolvedName || !socket) return;
+    setPlayerName(resolvedName);
     socket.emit('create-room', {
-      name: playerName,
+      name: resolvedName,
       mode: 'regular',
       deckType,
       smallBlind,
@@ -209,12 +226,13 @@ export default function Home() {
 
   const handleBot = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!playerName.trim() || !socket) return;
-    socket.emit('create-bot-table', { name: playerName, deckType, smallBlind, bigBlind, startingChips, deviceId, difficulty });
+    if (!resolvedName || !socket) return;
+    setPlayerName(resolvedName);
+    socket.emit('create-bot-table', { name: resolvedName, deckType, smallBlind, bigBlind, startingChips, deviceId, difficulty });
   };
 
   const modeInfo = MODES.find(m => m.id === activeMode);
-  const canSubmit = playerName.trim().length > 0;
+  const canSubmit = resolvedName.length > 0;
   const canJoin = canSubmit && joinCode.length === 6;
 
   return (
@@ -270,7 +288,11 @@ export default function Home() {
 
         {/* Name input */}
         <div className="w-full max-w-sm">
-          <NameInput value={playerName} onChange={setPlayerName} />
+          <NameInput
+            value={inputName}
+            onChange={setInputName}
+            placeholder={playerName ? `${playerName} (saved)` : 'Enter display name…'}
+          />
         </div>
 
         {/* Mode cards */}
