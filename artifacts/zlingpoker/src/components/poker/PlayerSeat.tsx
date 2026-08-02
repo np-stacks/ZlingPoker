@@ -447,15 +447,15 @@ export function PlayerSeat({
 
           <div
             className={cn('font-bold truncate leading-tight max-w-[96px] text-[11px] transition-opacity duration-300', isAFK && 'opacity-30')}
-            style={{ color: ntOption && !showActive ? ntOption.textColor : 'var(--ui-text)' }}
+            style={{ color: ntOption ? ntOption.textColor : 'var(--ui-text)' }}
           >
             {player.name}
-            {isMe && <span className="ml-0.5 text-[9px]" style={{ color: ntOption && !showActive ? `${ntOption.textColor}88` : 'rgba(34,211,238,0.5)' }}>(You)</span>}
+            {isMe && <span className="ml-0.5 text-[9px]" style={{ color: ntOption ? `${ntOption.textColor}88` : 'rgba(34,211,238,0.5)' }}>(You)</span>}
           </div>
 
           <div
             className={cn('font-mono font-bold leading-tight text-[11px] transition-opacity duration-300', isAFK && 'opacity-30')}
-            style={{ color: ntOption && !showActive ? (ntOption.chipColor ?? ntOption.textColor) : '#facc15' }}
+            style={{ color: ntOption ? (ntOption.chipColor ?? ntOption.textColor) : '#facc15' }}
           >
             ${player.chips.toLocaleString()}
           </div>
