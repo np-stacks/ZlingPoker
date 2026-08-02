@@ -14,12 +14,59 @@ import { nanoid } from 'nanoid';
 
 const PHASE_ADVANCE_DELAY_MS = 2000;
 
+// ── Anti-spam configuration ───────────────────────────────────────────────
+const REACTION_BASE_MS  = 500;   // cooldown after first send
+const REACTION_MAX_MS   = 8_000; // cap
+const REACTION_STEP_MS  = 750;   // added per blocked attempt
+const REACTION_IDLE_MS  = 10_000;// idle window before cooldown resets
+
+const CHAT_MAX_MSGS     = 5;     // max messages in window
+const CHAT_WINDOW_MS    = 10_000;// sliding window size
+
+interface ReactionSpamState { nextAllowedAt: number; cooldownMs: number; }
+
 export function setupSocketIO(httpServer: http.Server): Server {
   const io = new Server(httpServer, {
     path: '/api/socket.io',
     cors: { origin: '*', methods: ['GET', 'POST'] },
     pingTimeout: 60000,
   });
+
+  // ── Per-player spam state (keyed by socket/player ID) ───────────────────
+  const reactionSpam = new Map<string, ReactionSpamState>();
+  const chatSpam     = new Map<string, number[]>(); // message timestamps
+
+  /** Returns true if the send is allowed; false if rate-limited (also updates state). */
+  function tryReactionSend(playerId: string): boolean {
+    const now = Date.now();
+    let s = reactionSpam.get(playerId);
+    if (!s) { s = { nextAllowedAt: 0, cooldownMs: REACTION_BASE_MS }; reactionSpam.set(playerId, s); }
+    if (now < s.nextAllowedAt) {
+      // Spamming — ratchet up the cooldown and extend the block
+      s.cooldownMs = Math.min(s.cooldownMs + REACTION_STEP_MS, REACTION_MAX_MS);
+      s.nextAllowedAt = Math.max(s.nextAllowedAt, now + s.cooldownMs);
+      return false;
+    }
+    // Allowed — reset cooldown if idle long enough
+    if (now > s.nextAllowedAt + REACTION_IDLE_MS) s.cooldownMs = REACTION_BASE_MS;
+    s.nextAllowedAt = now + s.cooldownMs;
+    return true;
+  }
+
+  /** Returns true if the chat message is allowed (sliding window). */
+  function tryChatSend(playerId: string): boolean {
+    const now = Date.now();
+    let times = chatSpam.get(playerId);
+    if (!times) { times = []; chatSpam.set(playerId, times); }
+    const cutoff = now - CHAT_WINDOW_MS;
+    // Prune expired timestamps
+    let i = 0;
+    while (i < times.length && times[i] < cutoff) i++;
+    if (i > 0) times.splice(0, i);
+    if (times.length >= CHAT_MAX_MSGS) return false;
+    times.push(now);
+    return true;
+  }
 
   function broadcastRoomState(room: Room) {
     for (const player of room.players) {
@@ -1073,6 +1120,7 @@ export function setupSocketIO(httpServer: http.Server): Server {
       const player = getPlayer(room, socket.id);
       if (!player) return;
       if (player.muteReact) return;
+      if (!tryReactionSend(socket.id)) return void socket.emit('spam-throttle', { type: 'reaction' });
       if (data.imageData) {
         if (typeof data.imageData !== 'string' || data.imageData.length > 300000) return;
         io.to(room.code).emit('reaction', { emoji: '🖼️', playerName: player.name, imageData: data.imageData });
@@ -1091,6 +1139,7 @@ export function setupSocketIO(httpServer: http.Server): Server {
       const player = getPlayer(room, socket.id);
       if (!player) return;
       if (player.muteSound) return;
+      if (!tryReactionSend(socket.id)) return void socket.emit('spam-throttle', { type: 'sound' });
       if (data.type === 'custom' && data.soundData && data.soundData.length > 800000) return;
       io.to(room.code).emit('room-sound', {
         type: data.type,
@@ -1113,6 +1162,7 @@ export function setupSocketIO(httpServer: http.Server): Server {
       if (player.muteChat && room.hostId !== socket.id) return;
       const text = data.text?.trim().slice(0, 200);
       if (!text) return;
+      if (!tryChatSend(socket.id)) return void socket.emit('spam-throttle', { type: 'chat' });
       addChatMessage(room, socket.id, player.name, text, false);
       room.chatLog.push({ timestamp: Date.now(), playerName: player.name, type: 'chat', content: text });
     });
@@ -1198,6 +1248,8 @@ export function setupSocketIO(httpServer: http.Server): Server {
     });
 
     socket.on('disconnect', () => {
+      reactionSpam.delete(socket.id);
+      chatSpam.delete(socket.id);
       logger.info({ socketId: socket.id }, 'Socket disconnected');
       const room = getRoomByPlayerId(socket.id);
       if (!room) return;

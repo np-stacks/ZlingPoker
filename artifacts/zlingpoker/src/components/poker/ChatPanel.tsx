@@ -377,6 +377,25 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
   const mentionListRef = useRef<HTMLDivElement>(null);
   const emojiListRef = useRef<HTMLDivElement>(null);
 
+  // Anti-spam: sliding window (max 5 messages per 10 s, mirrors server logic)
+  const chatTimestamps = useRef<number[]>([]);
+  const [chatThrottled, setChatThrottled] = useState(false);
+  const chatThrottleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function chatGuard(): boolean {
+    const now = Date.now();
+    const cutoff = now - 10_000;
+    chatTimestamps.current = chatTimestamps.current.filter(t => t > cutoff);
+    if (chatTimestamps.current.length >= 5) {
+      setChatThrottled(true);
+      if (chatThrottleTimer.current) clearTimeout(chatThrottleTimer.current);
+      chatThrottleTimer.current = setTimeout(() => setChatThrottled(false), 2000);
+      return false;
+    }
+    chatTimestamps.current.push(now);
+    return true;
+  }
+
   // Clear mention notification when chat opens
   useEffect(() => { clearMention(); }, []);
 
@@ -591,6 +610,7 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
 
   const doSend = () => {
     if (message.trim() && socket) {
+      if (!chatGuard()) return;
       socket.emit('chat-message', { text: message });
       setMessage('');
       setMentionOpen(false);
@@ -1006,16 +1026,24 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
               value={message}
               onChange={handleChange}
               onKeyDown={handleKeyDown}
-              placeholder="Say something..."
+              placeholder={chatThrottled ? 'Slow down…' : 'Say something...'}
               rows={1}
-              className="flex-1 resize-none rounded-lg px-2.5 py-1.5 text-xs text-white outline-none border border-white/10 bg-white/5 focus:border-cyan-500/40 transition-colors placeholder:text-white/45"
-              style={{ minHeight: 32, maxHeight: 100, lineHeight: '1.4', overflowY: 'auto' }}
+              className="flex-1 resize-none rounded-lg px-2.5 py-1.5 text-xs text-white outline-none border transition-colors placeholder:text-white/45"
+              style={{
+                minHeight: 32,
+                maxHeight: 100,
+                lineHeight: '1.4',
+                overflowY: 'auto',
+                background: chatThrottled ? 'rgba(251,146,60,0.07)' : 'rgba(255,255,255,0.05)',
+                borderColor: chatThrottled ? 'rgba(251,146,60,0.45)' : 'rgba(255,255,255,0.1)',
+              }}
             />
             <button
               type="submit"
-              disabled={!message.trim()}
+              disabled={!message.trim() || chatThrottled}
               className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center transition-all disabled:opacity-35 hover:brightness-110"
-              style={{ background: 'linear-gradient(135deg,#00d4ff,#0ea5e9)' }}
+              style={{ background: chatThrottled ? 'rgba(251,146,60,0.5)' : 'linear-gradient(135deg,#00d4ff,#0ea5e9)' }}
+              title={chatThrottled ? 'Slow down…' : undefined}
             >
               <Send className="w-3.5 h-3.5 text-black" />
             </button>

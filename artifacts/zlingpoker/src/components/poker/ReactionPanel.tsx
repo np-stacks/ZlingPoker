@@ -444,6 +444,12 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const imgFileRef = useRef<HTMLInputElement>(null);
 
+  // Anti-spam: exponential backoff (mirrors server logic)
+  const spamNextAt   = useRef(0);
+  const spamCooldown = useRef(500);
+  const [spamBlocked, setSpamBlocked] = useState(false);
+  const spamBlockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [locallyMuted, setLocallyMuted] = useState(() => {
     try { return localStorage.getItem(REACTIONS_MUTED_KEY) === 'true'; } catch { return false; }
   });
@@ -481,15 +487,32 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
+  const spamGuard = useCallback((): boolean => {
+    const now = Date.now();
+    if (now < spamNextAt.current) {
+      spamCooldown.current = Math.min(spamCooldown.current + 750, 8000);
+      spamNextAt.current = Math.max(spamNextAt.current, now + spamCooldown.current);
+      setSpamBlocked(true);
+      if (spamBlockTimer.current) clearTimeout(spamBlockTimer.current);
+      spamBlockTimer.current = setTimeout(() => setSpamBlocked(false), 800);
+      return false;
+    }
+    if (now > spamNextAt.current + 10000) spamCooldown.current = 500;
+    spamNextAt.current = now + spamCooldown.current;
+    return true;
+  }, []);
+
   const sendReaction = useCallback((emoji: string) => {
     if (!socket || locallyMuted) return;
+    if (!spamGuard()) return;
     socket.emit('send-reaction', { emoji });
-  }, [socket, locallyMuted]);
+  }, [socket, locallyMuted, spamGuard]);
 
   const sendImageReaction = useCallback((imageData: string) => {
     if (!socket || locallyMuted) return;
+    if (!spamGuard()) return;
     socket.emit('send-reaction', { emoji: '🖼️', imageData });
-  }, [socket, locallyMuted]);
+  }, [socket, locallyMuted, spamGuard]);
 
   function handleImgUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -529,13 +552,15 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
         onClick={() => { setOpen(v => !v); setImgError(''); }}
         className="w-8 h-8 flex items-center justify-center rounded-lg border transition-all"
         style={
-          locallyMuted
+          spamBlocked
+            ? { background: 'rgba(251,146,60,0.2)', borderColor: 'rgba(251,146,60,0.5)', color: '#fb923c' }
+            : locallyMuted
             ? { background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.2)' }
             : open
             ? { background: 'rgba(0,212,255,0.15)', borderColor: 'rgba(0,212,255,0.4)', color: '#00d4ff' }
             : { background: 'rgba(255,255,255,0.06)', borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' }
         }
-        title={locallyMuted ? 'Reactions muted' : 'Reactions'}
+        title={spamBlocked ? 'Slow down…' : locallyMuted ? 'Reactions muted' : 'Reactions'}
       >
         <SmilePlus className="w-4 h-4" />
       </button>

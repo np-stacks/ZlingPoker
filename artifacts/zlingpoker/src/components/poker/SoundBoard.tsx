@@ -66,6 +66,27 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
   const [editLabel, setEditLabel] = useState('');
   const [editEmoji, setEditEmoji] = useState('');
 
+  // Anti-spam: exponential backoff (mirrors server logic)
+  const spamNextAt    = useRef(0);
+  const spamCooldown  = useRef(500);
+  const [spamBlocked, setSpamBlocked] = useState(false);
+  const spamBlockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function spamGuard(): boolean {
+    const now = Date.now();
+    if (now < spamNextAt.current) {
+      spamCooldown.current = Math.min(spamCooldown.current + 750, 8000);
+      spamNextAt.current = Math.max(spamNextAt.current, now + spamCooldown.current);
+      setSpamBlocked(true);
+      if (spamBlockTimer.current) clearTimeout(spamBlockTimer.current);
+      spamBlockTimer.current = setTimeout(() => setSpamBlocked(false), 800);
+      return false;
+    }
+    if (now > spamNextAt.current + 10000) spamCooldown.current = 500;
+    spamNextAt.current = now + spamCooldown.current;
+    return true;
+  }
+
   useEffect(() => { saveToStorage(customSounds); }, [customSounds]);
 
   useEffect(() => {
@@ -82,11 +103,13 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
 
   function playBuiltIn(s: BuiltInSound) {
     if (!socket) return;
+    if (!spamGuard()) return;
     socket.emit('send-sound', { type: 'builtin', id: s.id, label: s.label, emoji: s.emoji });
   }
 
   function playCustom(sound: CustomSound) {
     if (!socket) return;
+    if (!spamGuard()) return;
     socket.emit('send-sound', { type: 'custom', soundData: sound.data, label: sound.label, emoji: sound.emoji });
   }
 
@@ -144,11 +167,13 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
         onClick={() => { setOpen(v => !v); setUploadError(''); setEditingId(null); }}
         className="w-8 h-8 flex items-center justify-center rounded-lg border transition-all"
         style={
-          open
+          spamBlocked
+            ? { background: 'rgba(251,146,60,0.2)', borderColor: 'rgba(251,146,60,0.5)', color: '#fb923c' }
+            : open
             ? { background: 'rgba(255,45,120,0.15)', borderColor: 'rgba(255,45,120,0.4)', color: '#ff2d78' }
             : { background: 'rgba(255,255,255,0.06)', borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' }
         }
-        title="Soundboard"
+        title={spamBlocked ? 'Slow down…' : 'Soundboard'}
       >
         <Music2 className="w-4 h-4" />
       </button>
