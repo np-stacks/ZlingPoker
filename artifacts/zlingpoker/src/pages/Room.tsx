@@ -727,7 +727,7 @@ export default function Room() {
 
                 {/* ── "Your Turn" bubble ── */}
                 {isMyTurn && (
-                  <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
                     <div
                       className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest shadow-lg"
                       style={{ background: 'linear-gradient(135deg,#1a1a1a 0%,#2e2e2e 100%)', border: '1.5px solid #ef4444', boxShadow: '0 0 10px rgba(239,68,68,0.4)', color: '#d1d5db' }}
