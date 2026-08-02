@@ -463,7 +463,7 @@ export function BettingControls() {
             <>
               <span className="text-[13px] text-white/25 uppercase tracking-widest shrink-0">Pre-select:</span>
               {(['fold', canCheck ? 'check' : 'call'] as const).map((id) => {
-                const label = id === 'fold' ? 'Fold' : canCheck ? 'Check' : `Call $${amountToCall.toLocaleString()}`;
+                const label = id === 'fold' ? 'Check/Fold' : canCheck ? 'Check' : `Call $${amountToCall.toLocaleString()}`;
                 const active = preAction === id || (id !== 'fold' && ((canCheck && preAction === 'check') || (!canCheck && preAction === 'call')));
                 return (
                   <button
