@@ -186,7 +186,7 @@ export function BettingControls() {
     const atc = Math.max(0, gameState.currentBet - me.currentBet);
     const chk = atc === 0;
     let action: { action: string; amount?: number } | null = null;
-    if (preAction === 'fold') action = { action: 'fold' };
+    if (preAction === 'fold') action = { action: chk ? 'check' : 'fold' };
     else if (preAction === 'check' && chk) action = { action: 'check' };
     else if (preAction === 'call' && !chk) action = { action: 'call' };
     if (action) {
