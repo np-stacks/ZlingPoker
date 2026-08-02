@@ -15,14 +15,14 @@ type SeatPos = { top: string; left: string; tx: string; ty: string; flip: boolea
 // Top row all share the same top%, bottom row all share the same top%,
 // side seats share the same left% — rectangular alignment, not oval.
 const SEATS_LANDSCAPE: SeatPos[] = [
-  { top:  '7%', left: '50%', tx: '-50%', ty:    '0%', flip: true  },  // 0 top-center
-  { top:  '7%', left: '78%', tx: '-50%', ty:    '0%', flip: true  },  // 1 top-right
+  { top: '12%', left: '50%', tx: '-50%', ty:    '0%', flip: true  },  // 0 top-center
+  { top: '12%', left: '78%', tx: '-50%', ty:    '0%', flip: true  },  // 1 top-right
   { top: '50%', left: '94%', tx: '-100%',ty:  '-50%', flip: false },  // 2 right
   { top: '89%', left: '78%', tx: '-50%', ty: '-100%', flip: false },  // 3 bottom-right
   { top: '89%', left: '50%', tx: '-50%', ty: '-100%', flip: false },  // 4 bottom-center
   { top: '89%', left: '22%', tx: '-50%', ty: '-100%', flip: false },  // 5 bottom-left
   { top: '50%', left:  '6%', tx:    '0%',ty:  '-50%', flip: false },  // 6 left
-  { top:  '7%', left: '22%', tx: '-50%', ty:    '0%', flip: true  },  // 7 top-left
+  { top: '12%', left: '22%', tx: '-50%', ty:    '0%', flip: true  },  // 7 top-left
 ];
 
 // Portrait seat positions — designed for 390×680 logical canvas
