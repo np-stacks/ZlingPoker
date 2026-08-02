@@ -81,6 +81,17 @@ export default function Room() {
   const menuRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
+  // Scale chrome (header, bottom bar, corner buttons) on screens larger than
+  // the 1469×673 design reference. Only scales UP — small screens are unchanged.
+  const [uiScale, setUiScale] = useState(1);
+  useEffect(() => {
+    const update = () =>
+      setUiScale(Math.max(1, Math.min(window.innerWidth / 1469, window.innerHeight / 673, 3)));
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
   // Table Settings modal
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [settingsBB, setSettingsBB] = useState(10);
@@ -466,7 +477,7 @@ export default function Room() {
       </AnimatePresence>
 
       {/* ── Top header bar ── */}
-      <div className="shrink-0 h-8 sm:h-10 flex items-center px-2 sm:px-3 gap-1 sm:gap-2 border-b border-white/10 z-30" style={{ background: 'rgba(8,12,22,0.60)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }}>
+      <div className="shrink-0 h-8 sm:h-10 flex items-center px-2 sm:px-3 gap-1 sm:gap-2 border-b border-white/10 z-30" style={{ background: 'rgba(8,12,22,0.60)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', zoom: uiScale }}>
 
         {/* Logo + room info */}
         <a
@@ -781,10 +792,12 @@ export default function Room() {
           </ScaledView>
 
           {/* Bottom betting bar — outside ScaledView, always full physical column width */}
-          <BettingControls />
+          <div style={{ zoom: uiScale }}>
+            <BettingControls />
+          </div>
 
           {/* Chat icon + Soundboard + Reactions — outside ScaledView, absolute within column */}
-          <div className="absolute right-3 bottom-[50px] z-40 flex flex-col items-end gap-1.5">
+          <div className="absolute right-3 z-40 flex flex-col items-end gap-1.5" style={{ bottom: Math.round(50 * uiScale), zoom: uiScale }}>
             {/* Chat — icon-only button above soundboard */}
             <button
               onClick={() => setChatOpen(v => !v)}
