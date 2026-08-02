@@ -377,22 +377,18 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
   const mentionListRef = useRef<HTMLDivElement>(null);
   const emojiListRef = useRef<HTMLDivElement>(null);
 
-  // Anti-spam: sliding window (max 5 messages per 10 s, mirrors server logic)
-  const chatTimestamps = useRef<number[]>([]);
+  // Rate limit: 1 message per 300 ms
+  const lastSentAt = useRef(0);
   const [chatThrottled, setChatThrottled] = useState(false);
-  const chatThrottleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function chatGuard(): boolean {
     const now = Date.now();
-    const cutoff = now - 10_000;
-    chatTimestamps.current = chatTimestamps.current.filter(t => t > cutoff);
-    if (chatTimestamps.current.length >= 5) {
+    if (now - lastSentAt.current < 300) {
       setChatThrottled(true);
-      if (chatThrottleTimer.current) clearTimeout(chatThrottleTimer.current);
-      chatThrottleTimer.current = setTimeout(() => setChatThrottled(false), 2000);
+      setTimeout(() => setChatThrottled(false), 300);
       return false;
     }
-    chatTimestamps.current.push(now);
+    lastSentAt.current = now;
     return true;
   }
 

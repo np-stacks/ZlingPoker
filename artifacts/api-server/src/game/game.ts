@@ -299,6 +299,20 @@ export function processAction(
   // Move to next player
   gs.currentPlayerSeatIndex = getNextActiveSeats(seated, player.seatIndex);
   gs.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
+
+  // If the next player has no one left to raise against (all other non-folded
+  // players are all-in) AND there's nothing to call, auto-check for them and
+  // advance the phase — exactly like real poker.
+  const nextPlayer = seated.find((p) => p.seatIndex === gs.currentPlayerSeatIndex);
+  if (nextPlayer && !nextPlayer.folded && !nextPlayer.allIn) {
+    const nextToCall = gs.currentBet - nextPlayer.currentBet;
+    const othersCanAct = seated.filter((p) => p.id !== nextPlayer.id && !p.folded && !p.allIn);
+    if (nextToCall === 0 && othersCanAct.length === 0) {
+      nextPlayer.hasActed = true;
+      return { valid: true, advancePhase: true };
+    }
+  }
+
   return { valid: true, advancePhase: false };
 }
 

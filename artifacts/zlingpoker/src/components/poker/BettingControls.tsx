@@ -51,10 +51,18 @@ export function BettingControls() {
   const amountToCall = Math.max(0, (gameState?.currentBet ?? 0) - (me?.currentBet ?? 0));
   const canCheck = amountToCall === 0;
 
+  // True when every other seated, non-folded player is already all-in — raising
+  // has no one to respond, so the only valid actions are check (if free) or call/fold.
+  const allOpponentsAllIn = !!roomState && !!me && me.seatIndex >= 0 &&
+    roomState.players
+      .filter((p) => p.id !== me.id && p.seatIndex >= 0 && !p.folded)
+      .every((p) => p.allIn);
+
   const raiseMinAdditional = amountToCall + minRaise;
   const raiseMaxAdditional = me?.chips ?? 0;
-  // Can raise if going all-in would exceed the current table bet (even below min-raise)
-  const canRaiseAtAll = (me?.chips ?? 0) > 0 && ((me?.chips ?? 0) + (me?.currentBet ?? 0)) > (gameState?.currentBet ?? 0);
+  // Can raise if going all-in would exceed the current table bet (even below min-raise),
+  // but never when all opponents are already all-in.
+  const canRaiseAtAll = !allOpponentsAllIn && (me?.chips ?? 0) > 0 && ((me?.chips ?? 0) + (me?.currentBet ?? 0)) > (gameState?.currentBet ?? 0);
   const raiseDisabled = !canRaiseAtAll;
   const sliderMin = Math.min(raiseMinAdditional, raiseMaxAdditional);
   const safeRaiseAmount = Math.min(Math.max(raiseAmount, sliderMin), Math.max(sliderMin, raiseMaxAdditional));

@@ -66,24 +66,18 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
   const [editLabel, setEditLabel] = useState('');
   const [editEmoji, setEditEmoji] = useState('');
 
-  // Anti-spam: exponential backoff (mirrors server logic)
-  const spamNextAt    = useRef(0);
-  const spamCooldown  = useRef(500);
+  // Rate limit: 1 send per 300 ms
+  const lastSentAt = useRef(0);
   const [spamBlocked, setSpamBlocked] = useState(false);
-  const spamBlockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function spamGuard(): boolean {
     const now = Date.now();
-    if (now < spamNextAt.current) {
-      spamCooldown.current = Math.min(spamCooldown.current + 750, 8000);
-      spamNextAt.current = Math.max(spamNextAt.current, now + spamCooldown.current);
+    if (now - lastSentAt.current < 300) {
       setSpamBlocked(true);
-      if (spamBlockTimer.current) clearTimeout(spamBlockTimer.current);
-      spamBlockTimer.current = setTimeout(() => setSpamBlocked(false), 800);
+      setTimeout(() => setSpamBlocked(false), 300);
       return false;
     }
-    if (now > spamNextAt.current + 10000) spamCooldown.current = 500;
-    spamNextAt.current = now + spamCooldown.current;
+    lastSentAt.current = now;
     return true;
   }
 
