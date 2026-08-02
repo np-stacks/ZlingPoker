@@ -639,8 +639,14 @@ export function setupSocketIO(httpServer: http.Server): Server {
       }
 
       if (!wasSeated && nowSeating) {
+        // If a hand is already in progress, the player has no hole cards — mark them
+        // folded+hasActed so they sit out this hand and join normally from the next one.
+        if (handActive) {
+          player.folded = true;
+          player.hasActed = true;
+        }
         logger.info({ socketId: socket.id, name: player.name, roomCode: room.code, seatIndex }, 'Player sat down');
-        systemMessage(room, `${player.name} sat at seat ${seatIndex + 1}`);
+        systemMessage(room, `${player.name} sat at seat ${seatIndex + 1}${handActive ? ' (joining next hand)' : ''}`);
         addRoomLog(room, { type: 'sit', playerName: player.name, details: `Seat ${seatIndex + 1}`, chipsAfter: player.chips });
       } else if (wasSeated && !nowSeating) {
         logger.info({ socketId: socket.id, name: player.name, roomCode: room.code }, 'Player stood up');
