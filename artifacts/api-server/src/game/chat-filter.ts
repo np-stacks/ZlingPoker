@@ -1,13 +1,17 @@
 /**
  * Chat filter — censors slurs and hate speech.
  *
- * Words are matched case-insensitively and with common leet-speak variants
- * (e.g. replacing 'i' with '1', 'a' with '@', 'e' with '3', 'o' with '0').
- * Each banned term is replaced with asterisks of the same length.
+ * Design principles:
+ *  - Leet-speak variants are baked directly into each regex (no separate
+ *    normalisation step), so position tracking is exact.
+ *  - Replacement uses `m => '*'.repeat(m.length)` — asterisk count always
+ *    equals the number of matched characters in the original text.
+ *  - Only a LEADING word-boundary is enforced (`(?<![a-zA-Z0-9])`).
+ *    There is intentionally NO trailing boundary, so slurs embedded at the
+ *    start of compound words (e.g. "cunthead") are still caught.
  */
 
 // ── Filtered word list ──────────────────────────────────────────────────────
-// Every entry is the canonical (lowercase, non-leet) form.
 export const FILTERED_WORDS: readonly string[] = [
   // Racial slurs
   'nigger',
@@ -30,7 +34,7 @@ export const FILTERED_WORDS: readonly string[] = [
   'raghead',
   'towelhead',
   'sandnigger',
-  'cracker', // contextually used as a racial slur
+  'cracker',
   'honky',
 
   // Homophobic / transphobic slurs
@@ -62,89 +66,92 @@ export const FILTERED_WORDS: readonly string[] = [
   'motherfuckers',
 ];
 
-// ── Leet-speak normalisation ─────────────────────────────────────────────────
-function normaliseLeet(s: string): string {
-  return s
-    .replace(/0/g, 'o')
-    .replace(/1/g, 'i')
-    .replace(/3/g, 'e')
-    .replace(/4/g, 'a')
-    .replace(/@/g, 'a')
-    .replace(/\$/g, 's')
-    .replace(/5/g, 's')
-    .replace(/7/g, 't')
-    .replace(/8/g, 'b')
-    .replace(/\+/g, 't');
+// ── Leet-speak character map ──────────────────────────────────────────────────
+// Maps a canonical letter to all characters that can represent it.
+const LEET_MAP: Record<string, string> = {
+  a: 'aA4@',
+  b: 'bB8',
+  e: 'eE3',
+  g: 'gG9',
+  i: 'iI1!',
+  l: 'lL1|',
+  o: 'oO0',
+  s: 'sS5$',
+  t: 'tT7+',
+  z: 'zZ2',
+};
+
+function charClass(ch: string): string {
+  const lower = ch.toLowerCase();
+  if (lower === ' ') {
+    // Space in multi-word phrases: allow one or more whitespace chars
+    return '\\s+';
+  }
+  const variants = LEET_MAP[lower];
+  if (variants) {
+    // Escape for use inside [...] then wrap
+    const safe = variants.replace(/[\]\\^-]/g, '\\$&');
+    return `[${safe}]`;
+  }
+  // No leet variants — match upper and lower case
+  return `[${ch.toLowerCase()}${ch.toUpperCase()}]`;
 }
-
-// Build a single regex that catches each word including:
-//  - case variants
-//  - leet-speak variants (we normalise the input instead of the pattern)
-//  - optional separator chars between letters (e.g. n-i-g-g-e-r, n.i.g.g.e.r)
-//  - repeated letters (e.g. niiiigger)
-function buildPattern(word: string): RegExp {
-  const sepOpt = '[^a-z0-9]?';
-  const pattern = word
-    .split('')
-    .map(ch => `${escapeRegex(ch)}+${sepOpt}`)
-    .join('');
-  // Strip trailing separator
-  const trimmed = pattern.replace(/\[[\^a-z0-9\]]\?$/, '');
-  return new RegExp(`(?<![a-z0-9])${trimmed}(?![a-z0-9])`, 'gi');
-}
-
-function escapeRegex(ch: string): string {
-  return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-const patterns: Array<{ word: string; re: RegExp }> = FILTERED_WORDS.map(word => ({
-  word,
-  re: buildPattern(word),
-}));
-
-// ── Public API ───────────────────────────────────────────────────────────────
 
 /**
- * Returns the text with all filtered words replaced by asterisks.
- * The replacement preserves the length of the matched substring.
+ * Builds a regex for a single banned word/phrase.
+ *
+ * Features:
+ *  - Case-insensitive matching (via explicit variants in charClass)
+ *  - Leet-speak variants per character
+ *  - Each letter may be repeated (n+ handles "niiiigger")
+ *  - Optional single non-alphanumeric separator between letters
+ *    (handles "n-i-g-g-e-r", "n.i.g.g.e.r")
+ *  - Leading word boundary only: won't match "raccoon" (ra → no boundary before
+ *    "coon") but WILL match "cunthead" (word-start before "cunt")
+ */
+function buildPattern(word: string): RegExp {
+  const chars = word.split('');
+  const pieces: string[] = [];
+
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (ch === ' ') {
+      // Multi-word phrase separator — include it as-is
+      pieces.push('\\s+');
+    } else {
+      const cls = charClass(ch);
+      // Allow repeated letters (e.g. niiiigger)
+      pieces.push(`${cls}+`);
+      // Allow optional non-alphanumeric separator between letters,
+      // but NOT after the last character (to avoid consuming trailing chars
+      // that should be counted separately)
+      if (i < chars.length - 1 && chars[i + 1] !== ' ') {
+        pieces.push('[^a-zA-Z0-9]?');
+      }
+    }
+  }
+
+  const inner = pieces.join('');
+  // Leading boundary: must not be preceded by a letter or digit.
+  // No trailing boundary: intentionally allows compound words.
+  return new RegExp(`(?<![a-zA-Z0-9])${inner}`, 'g');
+}
+
+// Pre-compile all patterns at module load time.
+const compiled: ReadonlyArray<RegExp> = FILTERED_WORDS.map(buildPattern);
+
+// ── Public API ────────────────────────────────────────────────────────────────
+
+/**
+ * Returns the message with every filtered word replaced by asterisks.
+ * The number of asterisks always equals the number of matched characters.
  */
 export function filterChat(text: string): string {
-  // Work on a leet-normalised copy to detect evasion, but apply replacements
-  // to the *original* positions by tracking offsets.
-  const normalised = normaliseLeet(text.toLowerCase());
-
-  // Collect all match ranges [start, end) from the normalised string
-  const ranges: Array<[number, number]> = [];
-  for (const { re } of patterns) {
+  let result = text;
+  for (const re of compiled) {
     re.lastIndex = 0;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(normalised)) !== null) {
-      ranges.push([m.index, m.index + m[0].length]);
-    }
+    result = result.replace(re, m => '*'.repeat(m.length));
   }
-
-  if (ranges.length === 0) return text;
-
-  // Merge overlapping ranges
-  ranges.sort((a, b) => a[0] - b[0]);
-  const merged: Array<[number, number]> = [];
-  for (const [s, e] of ranges) {
-    if (merged.length > 0 && s <= merged[merged.length - 1][1]) {
-      merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], e);
-    } else {
-      merged.push([s, e]);
-    }
-  }
-
-  // Apply to original text
-  let result = '';
-  let cursor = 0;
-  for (const [s, e] of merged) {
-    result += text.slice(cursor, s);
-    result += '*'.repeat(e - s);
-    cursor = e;
-  }
-  result += text.slice(cursor);
   return result;
 }
 
@@ -152,9 +159,8 @@ export function filterChat(text: string): string {
  * Returns true if the text contains any filtered word.
  */
 export function containsFilteredWord(text: string): boolean {
-  const normalised = normaliseLeet(text.toLowerCase());
-  return patterns.some(({ re }) => {
+  return compiled.some(re => {
     re.lastIndex = 0;
-    return re.test(normalised);
+    return re.test(text);
   });
 }
