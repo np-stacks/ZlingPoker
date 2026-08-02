@@ -88,8 +88,13 @@ export function BettingControls() {
   }, [gameState?.minRaise, gameState?.phase, gameState?.currentPlayerSeatIndex]);
 
   useEffect(() => {
-    if (!isMyTurn) { setRaiseOpen(false); setFoldWarning(false); }
+    if (!isMyTurn) { setRaiseOpen(false); }
   }, [isMyTurn]);
+
+  // Reset fold warning only when the actual turn changes (not on transient isMyTurn flickers)
+  useEffect(() => {
+    setFoldWarning(false);
+  }, [gameState?.currentPlayerSeatIndex, gameState?.phase]);
 
   const isMyTurnRef = useRef(isMyTurn);
   isMyTurnRef.current = isMyTurn;
