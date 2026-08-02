@@ -477,7 +477,20 @@ export default function Room() {
       </AnimatePresence>
 
       {/* ── Top header bar ── */}
-      <div className="shrink-0 h-8 sm:h-10 flex items-center px-2 sm:px-3 gap-1 sm:gap-2 border-b border-white/10 z-30" style={{ background: 'rgba(8,12,22,0.60)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', zoom: uiScale }}>
+      <div className="relative shrink-0 h-8 sm:h-10 flex items-center px-2 sm:px-3 gap-1 sm:gap-2 border-b border-white/10 z-30 overflow-visible" style={{ background: 'rgba(8,12,22,0.60)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', zoom: uiScale }}>
+
+        {/* ── "Your Turn" bubble — centered on header bottom edge, protrudes slightly ── */}
+        {isMyTurn && (
+          <div className="absolute left-1/2 -translate-x-1/2 bottom-0 translate-y-[55%] z-50 pointer-events-none">
+            <div
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-lg"
+              style={{ background: 'linear-gradient(135deg,#1a1a1a 0%,#2e2e2e 100%)', border: '1.5px solid #ef4444', boxShadow: '0 0 10px rgba(239,68,68,0.4)', color: '#d1d5db' }}
+            >
+              <span className="animate-pulse rounded-full w-1.5 h-1.5 shrink-0" style={{ background: '#ef4444', boxShadow: '0 0 6px #ef4444' }} />
+              <span>Your Turn</span>
+            </div>
+          </div>
+        )}
 
         {/* Logo + room info */}
         <a
@@ -722,19 +735,6 @@ export default function Room() {
                       <Share2 className="w-3.5 h-3.5" />
                       Invite Players
                     </button>
-                  </div>
-                )}
-
-                {/* ── "Your Turn" bubble ── */}
-                {isMyTurn && (
-                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
-                    <div
-                      className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest shadow-lg"
-                      style={{ background: 'linear-gradient(135deg,#1a1a1a 0%,#2e2e2e 100%)', border: '1.5px solid #ef4444', boxShadow: '0 0 10px rgba(239,68,68,0.4)', color: '#d1d5db' }}
-                    >
-                      <span className="animate-pulse rounded-full w-2 h-2 shrink-0" style={{ background: '#ef4444', boxShadow: '0 0 6px #ef4444' }} />
-                      <span>Your Turn</span>
-                    </div>
                   </div>
                 )}
 
