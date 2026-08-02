@@ -95,6 +95,11 @@ export function BettingControls() {
     setSelectedPreset(null);
   }, [gameState?.minRaise, gameState?.phase, gameState?.currentPlayerSeatIndex]);
 
+  // Auto-clear pre-selection at the start of every new betting round or new hand
+  useEffect(() => {
+    setPreAction(null);
+  }, [gameState?.phase, gameState?.handNumber]);
+
   useEffect(() => {
     if (!isMyTurn) { setRaiseOpen(false); }
   }, [isMyTurn]);
@@ -454,7 +459,7 @@ export function BettingControls() {
           )}
 
           {/* ── WAITING (pre-actions) ── */}
-          {!isMyTurn && !isShowdown && me && !me.folded && !me.allIn && !isAfk && (
+          {!isMyTurn && !isShowdown && me && !me.folded && !me.allIn && !me.hasActed && !isAfk && (
             <>
               <span className="text-[13px] text-white/25 uppercase tracking-widest shrink-0">Pre-select:</span>
               {(['fold', canCheck ? 'check' : 'call'] as const).map((id) => {
