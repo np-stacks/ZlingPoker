@@ -38,7 +38,7 @@ function ScaledView({ children }: { children: (portrait: boolean) => React.React
   const portrait  = phys.h > phys.w * 1.1;
   const logicalW  = portrait ? 390 : 900;
   const logicalH  = portrait ? 680 : 520;
-  const scale     = Math.min(1, phys.w / logicalW, phys.h / logicalH);
+  const scale     = Math.min(phys.w / logicalW, phys.h / logicalH);
   const tx        = Math.round((phys.w - logicalW * scale) / 2);
   const ty        = Math.round((phys.h - logicalH * scale) / 2);
 
