@@ -171,7 +171,7 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
             ? { background: 'rgba(251,146,60,0.2)', borderColor: 'rgba(251,146,60,0.5)', color: '#fb923c' }
             : open
             ? { background: 'rgba(255,45,120,0.15)', borderColor: 'rgba(255,45,120,0.4)', color: '#ff2d78' }
-            : { background: 'rgba(255,255,255,0.06)', borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' }
+            : { background: 'rgba(0,0,0,0.50)', borderColor: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.55)' }
         }
         title={spamBlocked ? 'Slow down…' : 'Soundboard'}
       >

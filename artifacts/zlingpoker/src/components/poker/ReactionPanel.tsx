@@ -558,7 +558,7 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
             ? { background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.2)' }
             : open
             ? { background: 'rgba(0,212,255,0.15)', borderColor: 'rgba(0,212,255,0.4)', color: '#00d4ff' }
-            : { background: 'rgba(255,255,255,0.06)', borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' }
+            : { background: 'rgba(0,0,0,0.50)', borderColor: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.55)' }
         }
         title={spamBlocked ? 'Slow down…' : locallyMuted ? 'Reactions muted' : 'Reactions'}
       >
