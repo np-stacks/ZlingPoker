@@ -189,8 +189,8 @@ export default function Home() {
   const [activeMode, setActiveMode] = useState<Mode>(null);
   const [themePanelOpen, setThemePanelOpen] = useState(false);
 
-  // Always start blank — saved name is shown as placeholder hint only
-  const [inputName, setInputName] = useState('');
+  // Pre-fill with saved name so returning players can join without retyping
+  const [inputName, setInputName] = useState(playerName);
 
   const [joinCode, setJoinCode] = useState('');
   const [deckType, setDeckType] = useState<DeckType>('regular');
@@ -291,7 +291,6 @@ export default function Home() {
           <NameInput
             value={inputName}
             onChange={setInputName}
-            placeholder={playerName ? `${playerName} (saved)` : 'Enter display name…'}
           />
         </div>
 
