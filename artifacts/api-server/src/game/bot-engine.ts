@@ -95,6 +95,9 @@ export function decideBotAction(
   const rand = Math.random();
   const bluff = rand < bluffRate;
 
+  // True when someone has already bet/raised this street (any bet post-flop counts)
+  const facingBet = !canCheck;
+
   // Easy bots fold more often when facing a raise
   if (difficulty === 'easy' && !canCheck && rand < 0.25) return { action: 'fold' };
 
@@ -167,57 +170,107 @@ export function decideBotAction(
   const postFlopAllinThreshold = difficulty === 'hard' ? 3 : difficulty === 'medium' ? 6 : 7;
   if (stackRatio < 0.10 && handRank >= postFlopAllinThreshold) return { action: 'all-in' };
 
+  // Helper: make a meaningful raise — at least 2× the current bet, capped at stack.
+  // This prevents min-raise spam: if we can't raise meaningfully, we don't raise at all.
+  const meaningfulRaise = (pct: number): { action: 'raise'; amount: number } | null => {
+    const target = Math.min(
+      Math.max(Math.floor(pot * pct), Math.floor(gs.currentBet * 2.2)),
+      bot.chips + bot.currentBet,
+    );
+    // Must be a real raise — at least 2× current bet (unless current bet is 0)
+    const minMeaningful = gs.currentBet > 0
+      ? Math.floor(gs.currentBet * 2.0)
+      : gs.minRaise;
+    if (target >= gs.currentBet + gs.minRaise && target >= minMeaningful) {
+      return { action: 'raise', amount: target };
+    }
+    return null;
+  };
+
   if (handRank >= 6) {
-    // Full house+: bet for value, but not always re-raise
+    // Full house+: bet for value
     if (canCheck) {
-      // Bet 50–65% pot (down from 75%)
-      const bet = Math.min(Math.floor(pot * (isAggressive ? 0.65 : 0.5)), bot.chips + bot.currentBet);
-      if (bet >= gs.currentBet + gs.minRaise) return { action: 'raise', amount: bet };
+      // Easy: bet only half the time, modest sizing
+      // Medium: bet 60% of the time
+      // Hard: almost always bet
+      const betChance = difficulty === 'easy' ? 0.50 : difficulty === 'medium' ? 0.60 : 0.85;
+      if (rand < betChance) {
+        const r = meaningfulRaise(isAggressive ? 0.60 : 0.45);
+        if (r) return r;
+      }
       return { action: 'check' };
     }
-    // Facing a bet: call most of the time; only re-raise if aggressive and not already a re-raise
-    if (facingRaise && !isAggressive) return { action: 'call' };
-    if (facingRaise && rand < 0.5) return { action: 'call' };
-    const raise = Math.min(Math.floor(pot * (isAggressive ? 0.7 : 0.5) + bot.currentBet), bot.chips + bot.currentBet);
-    if (raise >= gs.currentBet + gs.minRaise) return { action: 'raise', amount: raise };
+    // Facing a bet: easy always calls; medium calls most of the time; hard sometimes re-raises
+    if (difficulty === 'easy') return { action: 'call' };
+    if (difficulty === 'medium' || rand < 0.60) return { action: 'call' };
+    // Hard + aggressive only: re-raise to ~2.2× current bet
+    const r = meaningfulRaise(0.65);
+    if (r) return r;
+    return { action: 'call' };
+  }
+
+  if (handRank >= 4) {
+    // Straight / flush: decent hands — bet selectively, never re-raise on easy/medium
+    if (canCheck) {
+      // Easy: never bets; Medium: rarely (20%); Hard: sometimes (35%)
+      const betChance = difficulty === 'easy' ? 0 : difficulty === 'medium' ? 0.20 : 0.35;
+      if (rand < betChance) {
+        const r = meaningfulRaise(0.40);
+        if (r) return r;
+      }
+      return { action: 'check' };
+    }
+    // Facing a bet — easy/medium: call with decent pot odds, otherwise fold; never re-raise
+    if (difficulty !== 'hard') {
+      const potOdds = toCall / (pot + toCall);
+      if (potOdds < (difficulty === 'easy' ? 0.22 : 0.30)) return { action: 'call' };
+      return { action: 'fold' };
+    }
+    // Hard: call, or rarely raise
+    if (rand < 0.75) return { action: 'call' };
+    const r = meaningfulRaise(0.55);
+    if (r) return r;
     return { action: 'call' };
   }
 
   if (handRank >= 3) {
-    // Two pair / straight / flush / set: bet occasionally, call more
+    // Set / trips: strong but not monster — check or call; easy/medium never bets
     if (canCheck) {
-      // Reduce betting frequency significantly (was 50–70%, now 25–45%)
-      const betChance = isAggressive ? 0.45 : (difficulty === 'hard' ? 0.4 : 0.25);
+      // Easy: always check; Medium: very rarely bets (10%); Hard: sometimes (25%)
+      const betChance = difficulty === 'easy' ? 0 : difficulty === 'medium' ? 0.10 : 0.25;
       if (rand < betChance) {
-        const bet = Math.min(Math.floor(pot * 0.4), bot.chips + bot.currentBet);
-        if (bet >= gs.currentBet + gs.minRaise) return { action: 'raise', amount: bet };
+        const r = meaningfulRaise(0.35);
+        if (r) return r;
       }
       return { action: 'check' };
     }
-    // Facing a bet — mostly call, never re-raise with medium/easy
-    if (facingRaise && difficulty !== 'hard') return { action: 'call' };
+    // Facing a bet: call cheaply; easy/medium never re-raise
+    if (difficulty !== 'hard') {
+      const potOdds = toCall / (pot + toCall);
+      if (potOdds < (difficulty === 'easy' ? 0.20 : 0.28)) return { action: 'call' };
+      return { action: 'fold' };
+    }
+    // Hard: call most of the time
     const potOdds = toCall / (pot + toCall);
-    const potOddsThreshold = difficulty === 'easy' ? 0.20 : difficulty === 'hard' ? 0.35 : 0.28;
-    if (potOdds < potOddsThreshold) return { action: 'call' };
-    if (rand < (difficulty === 'easy' ? 0.12 : difficulty === 'hard' ? 0.30 : 0.22)) return { action: 'call' };
+    if (potOdds < 0.35 || rand < 0.25) return { action: 'call' };
     return { action: 'fold' };
   }
 
   if (handRank >= 1) {
-    // One pair: check or call cheaply, never raise
+    // Two pair / one pair: check or call cheaply, never raise
     if (canCheck) return { action: 'check' };
     const potOdds = toCall / (pot + toCall);
-    if (potOdds < (difficulty === 'easy' ? 0.10 : difficulty === 'hard' ? 0.22 : 0.15)) return { action: 'call' };
+    const callThreshold = difficulty === 'easy' ? 0.10 : difficulty === 'hard' ? 0.20 : 0.13;
+    if (potOdds < callThreshold) return { action: 'call' };
     if (bluff) return { action: 'call' };
     return { action: 'fold' };
   }
 
-  // High card: very cautious — check or fold
+  // High card: check or fold — only hard bots bluff occasionally
   if (canCheck) {
-    // Only aggressive hard bots bluff with high card
     if (bluff && isAggressive && difficulty === 'hard') {
-      const bet = Math.min(Math.floor(pot * 0.35), bot.chips + bot.currentBet);
-      if (bet >= gs.currentBet + gs.minRaise) return { action: 'raise', amount: bet };
+      const r = meaningfulRaise(0.35);
+      if (r) return r;
     }
     return { action: 'check' };
   }
