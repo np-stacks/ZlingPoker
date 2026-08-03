@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useSocket } from '@/context/SocketContext';
-import { Send, X, Settings, HelpCircle } from 'lucide-react';
+import { Send, X, Settings, HelpCircle, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { COLOR_NAMES, resolveColor } from '@/lib/chatColors';
 import hljs from 'highlight.js';
@@ -357,6 +357,7 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
   const [showGameLogs, setShowGameLogs] = useState(() => {
     try { return localStorage.getItem('chat-show-game-logs') !== 'false'; } catch { return true; }
   });
+  const [clearedCount, setClearedCount] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -859,6 +860,15 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
                   <HelpCircle className="w-3.5 h-3.5 shrink-0 text-white/40" />
                   Chat Guide
                 </button>
+                <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', margin: '2px 0' }} />
+                <button
+                  onClick={() => { setClearedCount(roomState?.chat.length ?? 0); setSettingsOpen(false); }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 text-[12px] transition-colors hover:bg-red-500/10 text-left"
+                  style={{ color: 'rgba(255,100,100,0.75)' }}
+                >
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                  Clear Chat
+                </button>
               </div>
             )}
           </div>
@@ -874,7 +884,9 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2 min-h-0">
-        {roomState.chat.map((msg, idx) => {
+        {(() => {
+          const visibleChat = roomState.chat.slice(clearedCount);
+          return visibleChat.map((msg, idx) => {
           const isMe = msg.playerId === myPlayerId || (!msg.isSystem && !!playerName && msg.playerName === playerName);
 
           if (msg.isSystem) {
@@ -895,8 +907,8 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
           // system messages that are hidden) is from the same player. If there is
           // any system message between two messages from the same player, show the
           // name again so the author is clear after the interruption.
-          const prevNonSystem = roomState.chat.slice(0, idx).filter(m => !m.isSystem).at(-1);
-          const immediatelyPrev = roomState.chat[idx - 1];
+          const prevNonSystem = visibleChat.slice(0, idx).filter(m => !m.isSystem).at(-1);
+          const immediatelyPrev = visibleChat[idx - 1];
           const interruptedBySystem = immediatelyPrev?.isSystem ?? false;
           const showName = !prevNonSystem || prevNonSystem.playerId !== msg.playerId || interruptedBySystem;
 
@@ -926,7 +938,8 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
               </div>
             </div>
           );
-        })}
+        });
+        })()}
         <div ref={bottomRef} />
       </div>
 
