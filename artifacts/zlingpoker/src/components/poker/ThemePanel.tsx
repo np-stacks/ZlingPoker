@@ -18,10 +18,10 @@ const CATEGORIES: { id: Category; label: string }[] = [
 ];
 
 const BG_TAG_STYLE: Record<string, { bg: string; text: string }> = {
-  Dark:    { bg: 'rgba(255,255,255,0.06)', text: 'rgba(255,255,255,0.35)' },
-  Light:   { bg: 'rgba(250,200,50,0.18)',  text: 'rgba(250,210,80,0.95)' },
-  Vibrant: { bg: 'rgba(255,80,150,0.18)',  text: 'rgba(255,120,170,0.95)' },
-  Scene:   { bg: 'rgba(50,200,120,0.18)',  text: 'rgba(80,220,150,0.95)' },
+  Dark:    { bg: 'var(--ui-tag-neutral-bg)',  text: 'var(--ui-tag-neutral-text)' },
+  Light:   { bg: 'rgba(250,200,50,0.18)',     text: 'rgba(250,210,80,0.95)' },
+  Vibrant: { bg: 'rgba(255,80,150,0.18)',     text: 'rgba(255,120,170,0.95)' },
+  Scene:   { bg: 'rgba(50,200,120,0.18)',     text: 'rgba(80,220,150,0.95)' },
 };
 
 const BG_GROUPS: { tags: string[]; label: string; displayTag: string }[] = [
@@ -36,14 +36,14 @@ function BgSwatch({ opt, selected, onSelect }: {
   selected: boolean;
   onSelect: () => void;
 }) {
-  const tagStyle = BG_TAG_STYLE[opt.tag] ?? BG_TAG_STYLE.Plain;
+  const tagStyle = BG_TAG_STYLE[opt.tag] ?? BG_TAG_STYLE.Dark;
   return (
     <button
       onClick={onSelect}
       className="group flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all"
       style={{
-        background: selected ? 'rgba(0,212,255,0.1)' : 'transparent',
-        outline: selected ? '1.5px solid rgba(0,212,255,0.4)' : '1.5px solid transparent',
+        background: selected ? 'var(--ui-accent-tint)' : 'transparent',
+        outline: selected ? '1.5px solid var(--ui-accent-outline)' : '1.5px solid transparent',
       }}
     >
       <div
@@ -65,14 +65,14 @@ function BgSwatch({ opt, selected, onSelect }: {
         })()}
       >
         {selected && (
-          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.35)' }}>
+          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'var(--ui-swatch-overlay)' }}>
             <Check className="w-3.5 h-3.5 text-cyan-300" />
           </div>
         )}
       </div>
       <span
         className="text-[9px] font-bold uppercase tracking-wide leading-none text-center"
-        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)', maxWidth: 72 }}
+        style={{ color: selected ? 'var(--ui-accent-text)' : 'var(--ui-panel-label)', maxWidth: 72 }}
       >
         {opt.label}
       </span>
@@ -89,14 +89,14 @@ function CardBackSwatch({ opt, selected, onSelect }: {
   const tagColor =
     opt.tag === 'Pattern' ? { bg: 'rgba(168,85,247,0.15)', text: 'rgba(192,132,252,0.9)' } :
     opt.tag === 'Luxury'  ? { bg: 'rgba(218,165,32,0.15)',  text: 'rgba(218,165,32,0.9)' } :
-                            { bg: 'rgba(255,255,255,0.06)',  text: 'rgba(255,255,255,0.35)' };
+                            { bg: 'var(--ui-tag-neutral-bg)', text: 'var(--ui-tag-neutral-text)' };
   return (
     <button
       onClick={onSelect}
       className="group flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all"
       style={{
-        background: selected ? 'rgba(0,212,255,0.1)' : 'transparent',
-        outline: selected ? '1.5px solid rgba(0,212,255,0.4)' : '1.5px solid transparent',
+        background: selected ? 'var(--ui-accent-tint)' : 'transparent',
+        outline: selected ? '1.5px solid var(--ui-accent-outline)' : '1.5px solid transparent',
       }}
     >
       <div
@@ -131,14 +131,14 @@ function CardBackSwatch({ opt, selected, onSelect }: {
           }}
         />
         {selected && (
-          <div className="absolute inset-0 flex items-center justify-center rounded-md" style={{ background: 'rgba(0,0,0,0.4)' }}>
+          <div className="absolute inset-0 flex items-center justify-center rounded-md" style={{ background: 'var(--ui-swatch-overlay)' }}>
             <Check className="w-3 h-3 text-cyan-300" />
           </div>
         )}
       </div>
       <span
         className="text-[9px] font-bold uppercase tracking-wide leading-none text-center"
-        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)' }}
+        style={{ color: selected ? 'var(--ui-accent-text)' : 'var(--ui-panel-label)' }}
       >
         {opt.label}
       </span>
@@ -147,10 +147,10 @@ function CardBackSwatch({ opt, selected, onSelect }: {
 }
 
 const FELT_TAG_STYLE: Record<string, { bg: string; text: string }> = {
-  Classic: { bg: 'rgba(255,255,255,0.06)', text: 'rgba(255,255,255,0.35)' },
-  Pattern: { bg: 'rgba(168,85,247,0.15)',  text: 'rgba(192,132,252,0.9)' },
-  Luxury:  { bg: 'rgba(218,165,32,0.15)',  text: 'rgba(218,165,32,0.9)' },
-  Special: { bg: 'rgba(255,80,150,0.15)',  text: 'rgba(255,120,170,0.9)' },
+  Classic: { bg: 'var(--ui-tag-neutral-bg)', text: 'var(--ui-tag-neutral-text)' },
+  Pattern: { bg: 'rgba(168,85,247,0.15)',    text: 'rgba(192,132,252,0.9)' },
+  Luxury:  { bg: 'rgba(218,165,32,0.15)',    text: 'rgba(218,165,32,0.9)' },
+  Special: { bg: 'rgba(255,80,150,0.15)',    text: 'rgba(255,120,170,0.9)' },
 };
 
 const FELT_GROUPS: { tag: string; label: string }[] = [
@@ -172,8 +172,8 @@ function FeltSwatch({ opt, selected, onSelect }: {
       onClick={onSelect}
       className="group flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all"
       style={{
-        background: selected ? 'rgba(0,212,255,0.1)' : 'transparent',
-        outline: selected ? '1.5px solid rgba(0,212,255,0.4)' : '1.5px solid transparent',
+        background: selected ? 'var(--ui-accent-tint)' : 'transparent',
+        outline: selected ? '1.5px solid var(--ui-accent-outline)' : '1.5px solid transparent',
       }}
     >
       <div
@@ -211,21 +211,21 @@ function FeltSwatch({ opt, selected, onSelect }: {
           fontSize: 5,
           fontWeight: 900,
           letterSpacing: '0.15em',
-          color: '#fff',
+          color: 'var(--ui-felt-watermark)',
           fontFamily: 'serif',
           pointerEvents: 'none',
         }}>
           ZLING
         </div>
         {selected && (
-          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.35)', borderRadius: 14 }}>
+          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'var(--ui-swatch-overlay)', borderRadius: 14 }}>
             <Check className="w-3 h-3 text-cyan-300" />
           </div>
         )}
       </div>
       <span
         className="text-[9px] font-bold uppercase tracking-wide leading-none text-center"
-        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)', maxWidth: 74 }}
+        style={{ color: selected ? 'var(--ui-accent-text)' : 'var(--ui-panel-label)', maxWidth: 74 }}
       >
         {opt.label}
       </span>
@@ -234,7 +234,7 @@ function FeltSwatch({ opt, selected, onSelect }: {
 }
 
 const NT_GROUP_STYLE: Record<string, { text: string; divider: string }> = {
-  Default:  { text: 'rgba(255,255,255,0.4)',    divider: 'rgba(255,255,255,0.08)' },
+  Default:  { text: 'var(--ui-panel-tab-text)', divider: 'var(--ui-divider)' },
   Classic:  { text: 'rgba(200,170,255,0.85)',   divider: 'rgba(200,170,255,0.14)' },
   Nature:   { text: 'rgba(80,220,140,0.85)',    divider: 'rgba(80,220,140,0.14)'  },
   World:    { text: 'rgba(255,200,80,0.85)',     divider: 'rgba(255,200,80,0.14)'  },
@@ -265,7 +265,7 @@ function NameTagSwatch({ opt, selected, onSelect }: {
       ? (bgIsImage ? `${opt.backgroundPattern}, ${opt.background}` : opt.backgroundPattern)
       : (bgIsImage ? opt.background : undefined);
   const previewBgColor = isDefault
-    ? 'rgba(255,255,255,0.06)'
+    ? 'var(--ui-tag-neutral-bg)'
     : (!bgIsImage ? opt.background : undefined);
   const previewBgSize = opt.backgroundPatternSize
     ? (bgIsImage ? `${opt.backgroundPatternSize}, auto` : opt.backgroundPatternSize)
@@ -276,8 +276,8 @@ function NameTagSwatch({ opt, selected, onSelect }: {
       onClick={onSelect}
       className="group flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all"
       style={{
-        background: selected ? 'rgba(0,212,255,0.1)' : 'transparent',
-        outline: selected ? '1.5px solid rgba(0,212,255,0.4)' : '1.5px solid transparent',
+        background: selected ? 'var(--ui-accent-tint)' : 'transparent',
+        outline: selected ? '1.5px solid var(--ui-accent-outline)' : '1.5px solid transparent',
       }}
     >
       <div
@@ -303,7 +303,7 @@ function NameTagSwatch({ opt, selected, onSelect }: {
         <div style={{
           fontSize: 7,
           fontWeight: 800,
-          color: isDefault ? 'rgba(255,255,255,0.5)' : opt.textColor,
+          color: isDefault ? 'var(--ui-panel-label)' : opt.textColor,
           letterSpacing: '0.04em',
           lineHeight: 1,
           textShadow: opt.glowColor ? `0 0 4px ${opt.glowColor}` : undefined,
@@ -320,14 +320,14 @@ function NameTagSwatch({ opt, selected, onSelect }: {
           $1,000
         </div>
         {selected && (
-          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.4)' }}>
+          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'var(--ui-swatch-overlay)' }}>
             <Check className="w-3 h-3 text-cyan-300" />
           </div>
         )}
       </div>
       <span
         className="text-[9px] font-bold uppercase tracking-wide leading-none text-center"
-        style={{ color: selected ? '#00d4ff' : 'rgba(255,255,255,0.45)', maxWidth: 84 }}
+        style={{ color: selected ? 'var(--ui-accent-text)' : 'var(--ui-panel-label)', maxWidth: 84 }}
       >
         {opt.label}
       </span>
@@ -421,8 +421,8 @@ export function ThemePanel({ open, onClose }: ThemePanelProps) {
                   className="flex-1 py-1.5 rounded-lg text-[9px] font-bold uppercase tracking-wide transition-all"
                   style={
                     category === cat.id
-                      ? { background: 'rgba(0,212,255,0.15)', color: '#00d4ff', outline: '1px solid rgba(0,212,255,0.3)' }
-                      : { background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.4)' }
+                      ? { background: 'var(--ui-accent-tint)', color: 'var(--ui-accent-text)', outline: '1px solid var(--ui-accent-outline)' }
+                      : { background: 'var(--ui-panel-tab-bg)', color: 'var(--ui-panel-tab-text)' }
                   }
                 >
                   {cat.label}
@@ -431,7 +431,7 @@ export function ThemePanel({ open, onClose }: ThemePanelProps) {
             </div>
 
             {/* Content */}
-            <div className="overflow-y-auto flex-1" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}>
+            <div className="overflow-y-auto flex-1" style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--ui-scrollbar-thumb) transparent' }}>
 
               {/* ── Background ── */}
               {category === 'background' && (
@@ -447,8 +447,8 @@ export function ThemePanel({ open, onClose }: ThemePanelProps) {
                           onClick={() => setBackground('custom')}
                           className="flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all"
                           style={{
-                            background: theme.backgroundId === 'custom' ? 'rgba(0,212,255,0.1)' : 'transparent',
-                            outline: theme.backgroundId === 'custom' ? '1.5px solid rgba(0,212,255,0.4)' : '1.5px solid transparent',
+                            background: theme.backgroundId === 'custom' ? 'var(--ui-accent-tint)' : 'transparent',
+                            outline: theme.backgroundId === 'custom' ? '1.5px solid var(--ui-accent-outline)' : '1.5px solid transparent',
                           }}
                         >
                           <div
@@ -456,27 +456,27 @@ export function ThemePanel({ open, onClose }: ThemePanelProps) {
                             style={{ width: 56, height: 37, backgroundImage: `url("${customBgUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center' }}
                           >
                             {theme.backgroundId === 'custom' && (
-                              <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.35)' }}>
+                              <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'var(--ui-swatch-overlay)' }}>
                                 <Check className="w-3.5 h-3.5 text-cyan-300" />
                               </div>
                             )}
                           </div>
-                          <span className="text-[9px] font-bold uppercase tracking-wide leading-none" style={{ color: theme.backgroundId === 'custom' ? '#00d4ff' : 'rgba(255,255,255,0.45)' }}>
+                          <span className="text-[9px] font-bold uppercase tracking-wide leading-none" style={{ color: theme.backgroundId === 'custom' ? 'var(--ui-accent-text)' : 'var(--ui-panel-label)' }}>
                             Active
                           </span>
                         </button>
                       )}
                       <label
                         className="flex flex-col items-center gap-1.5 p-1.5 rounded-xl cursor-pointer transition-all hover:bg-white/5"
-                        style={{ outline: '1.5px dashed rgba(255,255,255,0.2)' }}
+                        style={{ outline: '1.5px dashed var(--ui-upload-border)' }}
                       >
                         <div
                           className="rounded-lg flex items-center justify-center"
-                          style={{ width: 56, height: 37, background: 'rgba(255,255,255,0.05)' }}
+                          style={{ width: 56, height: 37, background: 'var(--ui-surface)' }}
                         >
-                          <Upload className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.45)' }} />
+                          <Upload className="w-4 h-4" style={{ color: 'var(--ui-panel-label)' }} />
                         </div>
-                        <span className="text-[9px] font-bold uppercase tracking-wide leading-none" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                        <span className="text-[9px] font-bold uppercase tracking-wide leading-none" style={{ color: 'var(--ui-panel-tab-text)' }}>
                           {customBgUrl ? 'Replace' : 'Upload'}
                         </span>
                         <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleCustomUpload} />
@@ -489,7 +489,7 @@ export function ThemePanel({ open, onClose }: ThemePanelProps) {
                         >
                           <div
                             className="rounded-lg flex items-center justify-center"
-                            style={{ width: 56, height: 37, background: 'rgba(255,255,255,0.05)' }}
+                            style={{ width: 56, height: 37, background: 'var(--ui-surface)' }}
                           >
                             <Trash2 className="w-4 h-4" style={{ color: 'rgba(255,80,80,0.6)' }} />
                           </div>

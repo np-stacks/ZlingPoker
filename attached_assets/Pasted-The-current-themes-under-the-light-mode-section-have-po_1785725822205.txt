@@ -1,0 +1,71 @@
+The current themes under the light mode section have potential, but it doesn't match right now due to the design of the buttons. so can you please separate css for dark mode and light mode, that way light made can have their own dedicated css to match the themes
+
+51 minutes ago
+Analyzing current theme structure
+
+Analyzing current theme structure
+Let me explore the current theme and CSS setup first.
+
+
+7 actions
+Let me read the themes file and the components that render buttons/panels to understand the full picture.
+
+
+3 actions
+Now let me look at the betting controls buttons and the broader UI surfaces to understand what needs separate light-mode CSS.
+
+
+3 actions
+Let me check where the mode toggle lives and scan other key components.
+
+
+3 actions
+Now I have a full picture. The problem: ThemePanel and BettingControls use hardcoded rgba(255,255,255,...) inline styles that bypass the CSS variable system entirely — so light mode never overrides them. I need to:
+
+Add new CSS tokens to index.css with proper dark and light values
+Replace all hardcoded inline colors in ThemePanel.tsx with those tokens
+Fix the remaining BettingControls elements that don't adapt
+
+3 actions
+Now I have everything I need. Let me implement all three files in parallel:
+
+
+2 actions
+Now add the light-mode token overrides and missing Tailwind class overrides to index.css, then update both components in parallel:
+
+
+2 actions
+Now add missing Tailwind overrides and update both components in parallel:
+
+
+2 actions
+Now update ThemePanel and BettingControls in parallel:
+
+
+6 actions
+Now let me batch all the remaining inline color replacements across both files:
+
+
+24 actions
+Now let me finish the remaining ThemePanel edits and BettingControls in parallel:
+
+
+18 actions
+Let me finish the remaining edits to ThemePanel and BettingControls in parallel:
+
+
+2 actions
+Now finish BettingControls and check logs:
+
+
+Show less
+
+Edited BettingControls.tsx
+Completing remaining betting control tasks
+
+Completing remaining betting control tasks
+Let me finish the remaining BettingControls edits (raise button, slider track, showdown timer) and check the logs.
+
+
+Edited BettingControls.tsx
+You've reached your monthly free quota limit. It will reset on September 1, 2026.

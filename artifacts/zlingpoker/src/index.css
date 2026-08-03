@@ -133,7 +133,7 @@
   --ring: 195 100% 50%;
 }
 
-/* UI surface tokens — change with dark/light */
+/* ── Dark mode UI surface tokens (default) ──────────────────────────────── */
 :root {
   --ui-surface: rgba(255,255,255,0.04);
   --ui-surface-md: rgba(255,255,255,0.06);
@@ -156,9 +156,33 @@
   --ui-seat-bg: rgba(0,0,0,0.60);
   --ui-seat-me-bg: rgba(0,0,0,0.85);
   --ui-seat-active-bg: rgba(0,0,0,1.0);
+
+  /* ── Panel chrome (ThemePanel labels, tabs, swatches) ── */
+  --ui-panel-label: rgba(255,255,255,0.45);       /* swatch / section labels */
+  --ui-panel-tab-bg: rgba(255,255,255,0.04);      /* inactive tab bg */
+  --ui-panel-tab-text: rgba(255,255,255,0.40);    /* inactive tab text */
+  --ui-scrollbar-thumb: rgba(255,255,255,0.10);   /* scrollbar thumb */
+  --ui-upload-border: rgba(255,255,255,0.20);     /* dashed upload border */
+  --ui-swatch-overlay: rgba(0,0,0,0.35);          /* check overlay on selected swatch */
+  --ui-felt-watermark: rgba(255,255,255,1);       /* "ZLING" felt watermark */
+  --ui-tag-neutral-bg: rgba(255,255,255,0.06);    /* "Dark / Classic / Default" section divider bg */
+  --ui-tag-neutral-text: rgba(255,255,255,0.35);  /* "Dark / Classic / Default" section divider text */
+
+  /* ── Accent / selection state ── */
+  --ui-accent-tint: rgba(0,212,255,0.10);         /* selected swatch bg */
+  --ui-accent-outline: rgba(0,212,255,0.40);      /* selected swatch outline */
+  --ui-accent-text: #00d4ff;                      /* selected label / active text */
+
+  /* ── Action buttons ── */
+  --ui-raise-text: #a78bfa;                       /* raise button label (inactive) */
+  --ui-raise-bg: rgba(124,58,237,0.15);           /* raise button bg (inactive) */
+  --ui-raise-border: rgba(124,58,237,0.45);       /* raise button border */
+  --ui-slider-track: rgba(255,255,255,0.10);      /* slider empty-track fill */
+  --ui-btn-ghost-bg: rgba(255,255,255,0.06);      /* ghost/utility button bg */
+  --ui-btn-ghost-border: rgba(255,255,255,0.12);  /* ghost/utility button border */
 }
 
-/* Light mode overrides */
+/* ── Light mode overrides ────────────────────────────────────────────────── */
 html.zp-light {
   --background: 220 18% 94%;
   --foreground: 220 20% 10%;
@@ -173,6 +197,7 @@ html.zp-light {
   --input: 220 15% 88%;
   --border: 220 15% 82%;
 
+  /* Surface & border tokens */
   --ui-surface: rgba(0,0,0,0.05);
   --ui-surface-md: rgba(0,0,0,0.07);
   --ui-input-bg: rgba(0,0,0,0.06);
@@ -184,9 +209,10 @@ html.zp-light {
   --ui-text-muted: rgba(0,0,0,0.38);
   --ui-text-faint: rgba(0,0,0,0.45);
   --ui-text-ghost: rgba(0,0,0,0.25);
-  --ui-text-icon: rgba(0,0,0,0.45);
-  --ui-divider: rgba(0,0,0,0.1);
-  /* Panel / bar / seat backgrounds — light */
+  --ui-text-icon: rgba(0,0,0,0.50);
+  --ui-divider: rgba(0,0,0,0.10);
+
+  /* Panel / bar / seat backgrounds */
   --ui-panel-bg: rgba(240,244,252,0.97);
   --ui-panel-deep: rgba(235,240,250,0.99);
   --ui-panel-modal: rgba(235,240,250,0.98);
@@ -194,6 +220,30 @@ html.zp-light {
   --ui-seat-bg: rgba(255,255,255,0.82);
   --ui-seat-me-bg: rgba(255,255,255,0.93);
   --ui-seat-active-bg: rgba(255,255,255,1.0);
+
+  /* Panel chrome */
+  --ui-panel-label: rgba(0,0,0,0.55);
+  --ui-panel-tab-bg: rgba(0,0,0,0.07);
+  --ui-panel-tab-text: rgba(0,0,0,0.55);
+  --ui-scrollbar-thumb: rgba(0,0,0,0.18);
+  --ui-upload-border: rgba(0,0,0,0.22);
+  --ui-swatch-overlay: rgba(0,0,0,0.22);
+  --ui-felt-watermark: rgba(0,0,0,1);
+  --ui-tag-neutral-bg: rgba(0,0,0,0.08);
+  --ui-tag-neutral-text: rgba(0,0,0,0.42);
+
+  /* Accent / selection state — slightly deeper cyan for contrast on light */
+  --ui-accent-tint: rgba(0,160,200,0.14);
+  --ui-accent-outline: rgba(0,150,190,0.55);
+  --ui-accent-text: #006688;
+
+  /* Action buttons — darker tones for legibility on light backgrounds */
+  --ui-raise-text: #5b21b6;
+  --ui-raise-bg: rgba(109,40,217,0.10);
+  --ui-raise-border: rgba(100,40,200,0.40);
+  --ui-slider-track: rgba(0,0,0,0.12);
+  --ui-btn-ghost-bg: rgba(0,0,0,0.06);
+  --ui-btn-ghost-border: rgba(0,0,0,0.14);
 }
 
 /* ── Light-mode Tailwind white/black opacity overrides ──────────────────── */
@@ -205,11 +255,15 @@ html.zp-light .text-white\/70 { color: rgba(0,0,0,0.70) !important; }
 html.zp-light .text-white\/65 { color: rgba(0,0,0,0.65) !important; }
 html.zp-light .text-white\/60 { color: rgba(0,0,0,0.60) !important; }
 html.zp-light .text-white\/50 { color: rgba(0,0,0,0.50) !important; }
+html.zp-light .text-white\/45 { color: rgba(0,0,0,0.45) !important; }
 html.zp-light .text-white\/40 { color: rgba(0,0,0,0.40) !important; }
 html.zp-light .text-white\/35 { color: rgba(0,0,0,0.35) !important; }
 html.zp-light .text-white\/30 { color: rgba(0,0,0,0.30) !important; }
 html.zp-light .text-white\/25 { color: rgba(0,0,0,0.25) !important; }
 html.zp-light .text-white\/20 { color: rgba(0,0,0,0.20) !important; }
+html.zp-light .text-white\/15 { color: rgba(0,0,0,0.15) !important; }
+html.zp-light .text-white\/35 { color: rgba(0,0,0,0.35) !important; }
+html.zp-light .text-white\/10 { color: rgba(0,0,0,0.12) !important; }
 
 html.zp-light .hover\:text-white\/80:hover { color: rgba(0,0,0,0.80) !important; }
 html.zp-light .hover\:text-white\/70:hover { color: rgba(0,0,0,0.70) !important; }
@@ -239,6 +293,9 @@ html.zp-light .hover\:bg-white\/6:hover { background-color: rgba(0,0,0,0.05) !im
 html.zp-light .hover\:bg-white\/5:hover { background-color: rgba(0,0,0,0.04) !important; }
 
 html.zp-light .bg-black\/85 { background-color: rgba(255,255,255,0.92) !important; }
+html.zp-light .bg-black\/60 { background-color: rgba(255,255,255,0.82) !important; }
+html.zp-light .bg-black\/40 { background-color: rgba(255,255,255,0.72) !important; }
+html.zp-light .bg-black { background-color: rgba(255,255,255,0.96) !important; }
 html.zp-light .bg-black\/80 { background-color: rgba(255,255,255,0.88) !important; }
 html.zp-light .bg-black\/60 { background-color: rgba(255,255,255,0.82) !important; }
 html.zp-light .bg-black { background-color: rgba(255,255,255,0.96) !important; }

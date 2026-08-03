@@ -237,11 +237,11 @@ export function BettingControls() {
             <div
               className="px-8 py-4 rounded-2xl font-black text-2xl uppercase tracking-widest"
               style={{
-                background: 'rgba(0,212,255,0.15)',
-                border: '2px solid rgba(0,212,255,0.6)',
-                color: '#00d4ff',
+                background: 'var(--ui-accent-tint)',
+                border: '2px solid var(--ui-accent-outline)',
+                color: 'var(--ui-accent-text)',
                 backdropFilter: 'blur(12px)',
-                boxShadow: '0 0 60px rgba(0,212,255,0.3)',
+                boxShadow: '0 0 60px var(--ui-accent-tint)',
               }}
             >
               <span className="inline-block animate-pulse mr-3">●</span>
@@ -325,7 +325,7 @@ export function BettingControls() {
                   onChange={(e) => { setRaiseAmount(Number(e.target.value)); setSelectedPreset(null); }}
                   className="flex-1 h-1.5 rounded-full appearance-none cursor-pointer"
                   style={{
-                    background: `linear-gradient(90deg, #7c3aed ${Math.round(((safeRaiseAmount - raiseMinAdditional) / Math.max(raiseMaxAdditional - raiseMinAdditional, 1)) * 100)}%, rgba(255,255,255,0.1) 0%)`,
+                    background: `linear-gradient(90deg, #7c3aed ${Math.round(((safeRaiseAmount - raiseMinAdditional) / Math.max(raiseMaxAdditional - raiseMinAdditional, 1)) * 100)}%, var(--ui-slider-track) 0%)`,
                     accentColor: '#7c3aed',
                   }}
                 />
@@ -362,9 +362,9 @@ export function BettingControls() {
               title={pendingPause ? 'Pause queued' : 'Pause after this hand'}
               className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-lg transition-all shrink-0"
               style={{
-                background: pendingPause ? 'rgba(251,191,36,0.18)' : 'rgba(255,255,255,0.06)',
-                border: pendingPause ? '1px solid rgba(251,191,36,0.45)' : '1px solid rgba(255,255,255,0.12)',
-                color: pendingPause ? '#fbbf24' : 'rgba(255,255,255,0.4)',
+                background: pendingPause ? 'rgba(251,191,36,0.18)' : 'var(--ui-btn-ghost-bg)',
+                border: pendingPause ? '1px solid rgba(251,191,36,0.45)' : `1px solid var(--ui-btn-ghost-border)`,
+                color: pendingPause ? '#fbbf24' : 'var(--ui-text-icon)',
               }}
             >
               {/* Pause icon — two vertical bars */}
@@ -430,9 +430,9 @@ export function BettingControls() {
                   }}
                   className="h-8 px-4 rounded-lg text-[12px] font-bold transition-colors border shrink-0"
                   style={{
-                    background: raiseOpen ? 'linear-gradient(135deg,#7c3aed,#6d28d9)' : 'rgba(124,58,237,0.15)',
-                    borderColor: 'rgba(124,58,237,0.45)',
-                    color: raiseOpen ? '#fff' : '#a78bfa',
+                    background: raiseOpen ? 'linear-gradient(135deg,#7c3aed,#6d28d9)' : 'var(--ui-raise-bg)',
+                    borderColor: 'var(--ui-raise-border)',
+                    color: raiseOpen ? '#fff' : 'var(--ui-raise-text)',
                   }}
                 >
                   {raiseOpen ? `Raise +$${safeRaiseAmount.toLocaleString()} ✓` : 'Raise ↑'}

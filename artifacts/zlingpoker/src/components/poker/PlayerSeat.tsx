@@ -248,7 +248,7 @@ export function PlayerSeat({
                   ? { background: 'rgba(250,204,21,0.15)', border: '1px solid rgba(250,204,21,0.45)', color: '#fbbf24' }
                   : notice.type === 'side-win'
                   ? { background: 'rgba(168,85,247,0.15)', border: '1px solid rgba(168,85,247,0.45)', color: '#c084fc' }
-                  : { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.75)' }
+                  : { background: 'var(--ui-surface-md)', border: '1px solid var(--ui-border)', color: 'var(--ui-text)' }
               }
             >
               {notice.text}
