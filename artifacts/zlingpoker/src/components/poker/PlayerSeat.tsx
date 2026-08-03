@@ -266,7 +266,7 @@ export function PlayerSeat({
               transition={{ duration: 0.2 }}
               className="flex items-center gap-1"
             >
-              <span className="font-mono" style={{ fontSize: 10, color: 'rgba(255,255,255,0.30)' }}>in pot</span>
+              <span className="font-mono" style={{ fontSize: 10, color: 'var(--ui-text-dim)' }}>in pot</span>
               <span
                 className="font-mono font-bold whitespace-nowrap"
                 style={{
