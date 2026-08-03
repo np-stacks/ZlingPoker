@@ -87,9 +87,6 @@ export function PlayerSeat({
   const [latchedIsLoser, setLatchedIsLoser] = useState(false);
   // Folded latch: keep grayscale until new cards arrive
   const [latchedFolded, setLatchedFolded] = useState(false);
-  // Deep-fade: triggers a few seconds after becoming a loser
-  const [loserDeepFade, setLoserDeepFade] = useState(false);
-  const loserDeepFadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevCardCountRef2 = useRef(0);
 
   useEffect(() => {
@@ -119,7 +116,6 @@ export function PlayerSeat({
       setLatchedWinnerCardIds(new Set());
       setLatchedIsLoser(false);
       setLatchedFolded(false);
-      setLoserDeepFade(false);
     }
     prevCardCountRef2.current = count;
   }, [player?.holeCards.length]);
@@ -130,18 +126,6 @@ export function PlayerSeat({
   const effectiveFolded = isFolded || latchedFolded;
   // Loser: dim until new hand (but winners override, folded handled separately)
   const effectiveIsLoser = (latchedIsLoser || (isShowdown && !!lastHandResult && !effectiveIsWinner)) && !effectiveFolded;
-
-  // Trigger deep fade 3s after becoming a loser; cancel if state clears.
-  // Must be after effectiveIsLoser is declared.
-  useEffect(() => {
-    if (effectiveIsLoser) {
-      loserDeepFadeTimer.current = setTimeout(() => setLoserDeepFade(true), 3000);
-    } else {
-      if (loserDeepFadeTimer.current) clearTimeout(loserDeepFadeTimer.current);
-      setLoserDeepFade(false);
-    }
-    return () => { if (loserDeepFadeTimer.current) clearTimeout(loserDeepFadeTimer.current); };
-  }, [effectiveIsLoser]);
 
   const [hideLocally, setHideLocally] = useState(false);
 
@@ -233,23 +217,21 @@ export function PlayerSeat({
 
   const cardCount = player.holeCards.length > 0 ? player.holeCards.length : (player.cardCount || 0);
 
-  // Opacity / filter driven by inline style so the loser deep-fade can use a
-  // slow transition while all other state changes stay snappy.
+  // Opacity / filter tiers:
+  //   winner    → full opacity
+  //   loser     → 65% (clearly secondary, still readable — went in but lost)
+  //   folded    → 40% + grayscale (most faded — didn't contest)
+  //   eliminated → 30% + grayscale
   const wrapperOpacity = isEliminated ? 0.3
     : effectiveFolded ? 0.4
-    : effectiveIsLoser ? (loserDeepFade ? 0.38 : 0.78)
+    : effectiveIsLoser ? 0.6
     : 1;
-  const wrapperFilter = (isEliminated || effectiveFolded) ? 'grayscale(1)'
-    : loserDeepFade ? 'grayscale(0.25) saturate(0.7)'
-    : 'none';
-  const wrapperTransition = effectiveIsLoser && loserDeepFade
-    ? 'opacity 2.5s ease, filter 2.5s ease'
-    : 'opacity 0.3s ease, filter 0.3s ease';
+  const wrapperFilter = (isEliminated || effectiveFolded) ? 'grayscale(1)' : 'none';
 
   return (
     <div
       className="relative flex items-center gap-1 flex-col"
-      style={{ opacity: wrapperOpacity, filter: wrapperFilter, transition: wrapperTransition }}
+      style={{ opacity: wrapperOpacity, filter: wrapperFilter, transition: 'opacity 0.3s ease, filter 0.3s ease' }}
     >
 
       {/* Action / win notices + in-pot — appear on the outer side relative to table center */}
