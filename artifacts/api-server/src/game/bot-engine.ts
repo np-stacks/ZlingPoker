@@ -170,106 +170,123 @@ export function decideBotAction(
   const postFlopAllinThreshold = difficulty === 'hard' ? 3 : difficulty === 'medium' ? 6 : 7;
   if (stackRatio < 0.10 && handRank >= postFlopAllinThreshold) return { action: 'all-in' };
 
-  // Helper: make a meaningful raise — at least 2× the current bet, capped at stack.
-  // This prevents min-raise spam: if we can't raise meaningfully, we don't raise at all.
-  const meaningfulRaise = (pct: number): { action: 'raise'; amount: number } | null => {
-    const target = Math.min(
-      Math.max(Math.floor(pot * pct), Math.floor(gs.currentBet * 2.2)),
-      bot.chips + bot.currentBet,
-    );
-    // Must be a real raise — at least 2× current bet (unless current bet is 0)
+  // ── Pot-size context ────────────────────────────────────────────────────
+  // Small pots: worth building with strong hands (bet more often, size up a bit)
+  // Big pots:   already inflated — be cautious, check/call rather than raise
+  const potInBB  = pot / Math.max(gs.bigBlind, 1);
+  const smallPot = potInBB < 6;   // < 6 BB — early streets, limped pots
+  const bigPot   = potInBB > 22;  // > 22 BB — pot has already grown
+
+  // Bet sizing: % of pot to target when opening a bet
+  //   small pot → bigger % to build it; big pot → smaller % (don't overbet)
+  const betPct = smallPot
+    ? (isAggressive ? 0.70 : 0.60)
+    : bigPot
+    ? (isAggressive ? 0.38 : 0.28)
+    : (isAggressive ? 0.55 : 0.42);
+
+  // Frequency multiplier — scale bet frequency up in small pots, down in big ones
+  const freqMod = smallPot ? 1.25 : bigPot ? 0.45 : 1.0;
+
+  // Helper: attempt a meaningful bet/raise.
+  // "Meaningful" = at least 2× the facing bet (no min-raise spam).
+  // If the target can't clear that bar, return null → bot checks/calls instead.
+  const tryBet = (): { action: 'raise'; amount: number } | null => {
+    const raw = Math.floor(pot * betPct);
     const minMeaningful = gs.currentBet > 0
       ? Math.floor(gs.currentBet * 2.0)
       : gs.minRaise;
+    const target = Math.min(Math.max(raw, minMeaningful), bot.chips + bot.currentBet);
     if (target >= gs.currentBet + gs.minRaise && target >= minMeaningful) {
       return { action: 'raise', amount: target };
     }
     return null;
   };
 
+  // ── Hand-rank decisions ─────────────────────────────────────────────────
+
   if (handRank >= 6) {
-    // Full house+: bet for value
+    // Full house or better — strong value hand
     if (canCheck) {
-      // Easy: bet only half the time, modest sizing
-      // Medium: bet 60% of the time
-      // Hard: almost always bet
-      const betChance = difficulty === 'easy' ? 0.50 : difficulty === 'medium' ? 0.60 : 0.85;
-      if (rand < betChance) {
-        const r = meaningfulRaise(isAggressive ? 0.60 : 0.45);
+      // Base frequencies: easy 30 %, medium 42 %, hard 65 %
+      // Scaled up in small pots (building), scaled down in big pots (slowplay / caution)
+      const base = difficulty === 'easy' ? 0.30 : difficulty === 'medium' ? 0.42 : 0.65;
+      if (rand < base * freqMod) {
+        const r = tryBet();
         if (r) return r;
       }
       return { action: 'check' };
     }
-    // Facing a bet: easy always calls; medium calls most of the time; hard sometimes re-raises
-    if (difficulty === 'easy') return { action: 'call' };
-    if (difficulty === 'medium' || rand < 0.60) return { action: 'call' };
-    // Hard + aggressive only: re-raise to ~2.2× current bet
-    const r = meaningfulRaise(0.65);
-    if (r) return r;
+    // Facing a bet: easy/medium always call; hard occasionally re-raises (only in small/medium pots)
+    if (difficulty === 'easy' || difficulty === 'medium') return { action: 'call' };
+    if (!bigPot && isAggressive && rand < 0.35) {
+      const r = tryBet();
+      if (r) return r;
+    }
     return { action: 'call' };
   }
 
   if (handRank >= 4) {
-    // Straight / flush: decent hands — bet selectively, never re-raise on easy/medium
+    // Straight / flush — decent made hand
     if (canCheck) {
-      // Easy: never bets; Medium: rarely (20%); Hard: sometimes (35%)
-      const betChance = difficulty === 'easy' ? 0 : difficulty === 'medium' ? 0.20 : 0.35;
-      if (rand < betChance) {
-        const r = meaningfulRaise(0.40);
+      // Base: easy 10 %, medium 18 %, hard 30 %
+      // In big pots bots mostly check (freqMod dampens it hard)
+      const base = difficulty === 'easy' ? 0.10 : difficulty === 'medium' ? 0.18 : 0.30;
+      if (rand < base * freqMod) {
+        const r = tryBet();
         if (r) return r;
       }
       return { action: 'check' };
     }
-    // Facing a bet — easy/medium: call with decent pot odds, otherwise fold; never re-raise
+    // Facing a bet: call with acceptable pot odds; never re-raise on easy/medium
+    const potOdds = toCall / (pot + toCall);
     if (difficulty !== 'hard') {
-      const potOdds = toCall / (pot + toCall);
-      if (potOdds < (difficulty === 'easy' ? 0.22 : 0.30)) return { action: 'call' };
-      return { action: 'fold' };
+      const thresh = difficulty === 'easy' ? 0.22 : 0.28;
+      return potOdds < thresh ? { action: 'call' } : { action: 'fold' };
     }
-    // Hard: call, or rarely raise
-    if (rand < 0.75) return { action: 'call' };
-    const r = meaningfulRaise(0.55);
-    if (r) return r;
-    return { action: 'call' };
+    // Hard: call most; re-raise rarely in small pots only
+    if (smallPot && isAggressive && rand < 0.22) {
+      const r = tryBet();
+      if (r) return r;
+    }
+    return potOdds < 0.33 ? { action: 'call' } : { action: 'fold' };
   }
 
   if (handRank >= 3) {
-    // Set / trips: strong but not monster — check or call; easy/medium never bets
+    // Set / trips — strong but doesn't dominate the board
     if (canCheck) {
-      // Easy: always check; Medium: very rarely bets (10%); Hard: sometimes (25%)
-      const betChance = difficulty === 'easy' ? 0 : difficulty === 'medium' ? 0.10 : 0.25;
-      if (rand < betChance) {
-        const r = meaningfulRaise(0.35);
+      // Base: easy 0 %, medium 8 %, hard 18 %
+      // Only worth betting in small pots; in big pots almost always check
+      const base = difficulty === 'easy' ? 0 : difficulty === 'medium' ? 0.08 : 0.18;
+      if (rand < base * freqMod) {
+        const r = tryBet();
         if (r) return r;
       }
       return { action: 'check' };
     }
-    // Facing a bet: call cheaply; easy/medium never re-raise
-    if (difficulty !== 'hard') {
-      const potOdds = toCall / (pot + toCall);
-      if (potOdds < (difficulty === 'easy' ? 0.20 : 0.28)) return { action: 'call' };
-      return { action: 'fold' };
-    }
-    // Hard: call most of the time
+    // Facing a bet: call cheaply — never re-raise on easy/medium
     const potOdds = toCall / (pot + toCall);
-    if (potOdds < 0.35 || rand < 0.25) return { action: 'call' };
-    return { action: 'fold' };
+    if (difficulty !== 'hard') {
+      const thresh = difficulty === 'easy' ? 0.18 : 0.25;
+      return potOdds < thresh ? { action: 'call' } : { action: 'fold' };
+    }
+    return potOdds < 0.33 ? { action: 'call' } : { action: 'fold' };
   }
 
   if (handRank >= 1) {
-    // Two pair / one pair: check or call cheaply, never raise
+    // Two pair or one pair — marginal hand; check or call very cheaply, never bet
     if (canCheck) return { action: 'check' };
     const potOdds = toCall / (pot + toCall);
-    const callThreshold = difficulty === 'easy' ? 0.10 : difficulty === 'hard' ? 0.20 : 0.13;
-    if (potOdds < callThreshold) return { action: 'call' };
+    const thresh = difficulty === 'easy' ? 0.10 : difficulty === 'hard' ? 0.18 : 0.12;
+    if (potOdds < thresh) return { action: 'call' };
     if (bluff) return { action: 'call' };
     return { action: 'fold' };
   }
 
-  // High card: check or fold — only hard bots bluff occasionally
+  // High card — check or fold; hard bots bluff occasionally in small pots only
   if (canCheck) {
-    if (bluff && isAggressive && difficulty === 'hard') {
-      const r = meaningfulRaise(0.35);
+    if (bluff && isAggressive && difficulty === 'hard' && smallPot) {
+      const r = tryBet();
       if (r) return r;
     }
     return { action: 'check' };
