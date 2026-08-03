@@ -325,8 +325,8 @@ export function Table({ portrait = false, onSitRequest }: TableProps) {
                   </AnimatePresence>
                   {Array.from({ length: Math.max(0, communityMax - gameState.communityCards.length) }).map((_, i) => (
                     <div key={`empty-${i}`}
-                      className="rounded-md border border-dashed border-white/10 bg-black/10"
-                      style={{ width: cfg.commCardPh.width, minWidth: cfg.commCardPh.width, height: cfg.commCardPh.height, minHeight: cfg.commCardPh.height, flexShrink: 0 }} />
+                      className="rounded-md border border-dashed border-white/10"
+                      style={{ width: cfg.commCardPh.width, minWidth: cfg.commCardPh.width, height: cfg.commCardPh.height, minHeight: cfg.commCardPh.height, flexShrink: 0, background: 'var(--ui-surface)' }} />
                   ))}
                 </div>
 

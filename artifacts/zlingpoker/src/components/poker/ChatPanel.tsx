@@ -124,8 +124,8 @@ function parseInline(text: string, myName?: string, knownNames?: string[]): Reac
         result.push(
           <code key={mk()} style={{
             fontFamily: 'monospace', fontSize: '0.85em',
-            background: 'rgba(0,0,0,0.5)', borderRadius: 3,
-            padding: '1px 4px', color: '#e2e8f0',
+            background: 'var(--ui-surface-md)', borderRadius: 3,
+            padding: '1px 4px', color: 'var(--ui-text)',
           }}>{text.slice(i + 1, end)}</code>
         );
         i = end + 1;
@@ -224,10 +224,10 @@ function parseInline(text: string, myName?: string, knownNames?: string[]): Reac
         flush();
         result.push(
           <span key={mk()} style={{
-            color: isMe ? '#ffd700' : '#e0f2fe',
+            color: isMe ? '#ffd700' : 'var(--ui-accent-text)',
             fontWeight: 'bold',
-            background: isMe ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.35)',
-            border: isMe ? '1px solid rgba(255,215,0,0.55)' : '1px solid rgba(255,255,255,0.3)',
+            background: 'var(--ui-surface-md)',
+            border: isMe ? '1px solid rgba(255,215,0,0.55)' : '1px solid var(--ui-border)',
             borderRadius: 4,
             padding: '0 3px',
             display: 'inline-block',
@@ -277,7 +277,7 @@ function parseMarkdown(text: string, myName?: string, knownNames?: string[]): Re
       }
       blocks.push(
         <pre key={mk()} style={{
-          background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)',
+          background: 'var(--ui-surface-md)', border: '1px solid var(--ui-border-dim)',
           borderRadius: 6, padding: '8px 10px', overflowX: 'auto',
           fontSize: '0.8em', fontFamily: 'monospace', margin: '2px 0',
           whiteSpace: 'pre', wordBreak: 'normal', overflowY: 'visible',
@@ -1030,8 +1030,9 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
                 maxHeight: 100,
                 lineHeight: '1.4',
                 overflowY: 'auto',
-                background: chatThrottled ? 'rgba(251,146,60,0.07)' : 'rgba(255,255,255,0.05)',
-                borderColor: chatThrottled ? 'rgba(251,146,60,0.45)' : 'rgba(255,255,255,0.1)',
+                background: chatThrottled ? 'rgba(251,146,60,0.07)' : 'var(--ui-input-bg)',
+                borderColor: chatThrottled ? 'rgba(251,146,60,0.45)' : 'var(--ui-border-dim)',
+                color: 'var(--ui-text)',
               }}
             />
             <button

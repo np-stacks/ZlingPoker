@@ -262,12 +262,13 @@ html.zp-light .text-white\/30 { color: rgba(0,0,0,0.30) !important; }
 html.zp-light .text-white\/25 { color: rgba(0,0,0,0.25) !important; }
 html.zp-light .text-white\/20 { color: rgba(0,0,0,0.20) !important; }
 html.zp-light .text-white\/15 { color: rgba(0,0,0,0.15) !important; }
-html.zp-light .text-white\/35 { color: rgba(0,0,0,0.35) !important; }
 html.zp-light .text-white\/10 { color: rgba(0,0,0,0.12) !important; }
 
 html.zp-light .hover\:text-white\/80:hover { color: rgba(0,0,0,0.80) !important; }
 html.zp-light .hover\:text-white\/70:hover { color: rgba(0,0,0,0.70) !important; }
 html.zp-light .hover\:text-white\/60:hover { color: rgba(0,0,0,0.60) !important; }
+
+html.zp-light .placeholder\:text-white\/45::placeholder { color: rgba(0,0,0,0.40) !important; }
 
 html.zp-light .border-white\/30 { border-color: rgba(0,0,0,0.20) !important; }
 html.zp-light .border-white\/20 { border-color: rgba(0,0,0,0.18) !important; }
@@ -293,12 +294,18 @@ html.zp-light .hover\:bg-white\/6:hover { background-color: rgba(0,0,0,0.05) !im
 html.zp-light .hover\:bg-white\/5:hover { background-color: rgba(0,0,0,0.04) !important; }
 
 html.zp-light .bg-black\/85 { background-color: rgba(255,255,255,0.92) !important; }
-html.zp-light .bg-black\/60 { background-color: rgba(255,255,255,0.82) !important; }
-html.zp-light .bg-black\/40 { background-color: rgba(255,255,255,0.72) !important; }
+html.zp-light .bg-black\/80 { background-color: rgba(255,255,255,0.90) !important; }
+html.zp-light .bg-black\/75 { background-color: rgba(255,255,255,0.88) !important; }
+html.zp-light .bg-black\/60 { background-color: rgba(255,255,255,0.85) !important; }
+html.zp-light .bg-black\/40 { background-color: rgba(255,255,255,0.82) !important; }
+html.zp-light .bg-black\/30 { background-color: rgba(255,255,255,0.80) !important; }
+html.zp-light .bg-black\/20 { background-color: rgba(255,255,255,0.75) !important; }
+html.zp-light .bg-black\/10 { background-color: rgba(0,0,0,0.05) !important; }
 html.zp-light .bg-black { background-color: rgba(255,255,255,0.96) !important; }
-html.zp-light .bg-black\/80 { background-color: rgba(255,255,255,0.88) !important; }
-html.zp-light .bg-black\/60 { background-color: rgba(255,255,255,0.82) !important; }
-html.zp-light .bg-black { background-color: rgba(255,255,255,0.96) !important; }
+
+/* Additional border variants */
+html.zp-light .border-white\/6  { border-color: rgba(0,0,0,0.06) !important; }
+html.zp-light .border-white\/25 { border-color: rgba(0,0,0,0.22) !important; }
 
 @layer base {
   * {
