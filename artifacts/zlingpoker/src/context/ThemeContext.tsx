@@ -101,9 +101,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [customBgUrl, setCustomBgUrl] = useState<string | null>(loadCustomBgUrl);
   const [nameTagId, setNameTagState] = useState<NameTagId>(loadNameTagId);
 
+  // Apply saved mode on mount, then track changes
   useEffect(() => {
-    applyMode('dark');
-  }, []);
+    applyMode(theme.mode);
+  }, [theme.mode]);
 
   useEffect(() => {
     if (theme.backgroundId === 'custom' && customBgUrl) {
