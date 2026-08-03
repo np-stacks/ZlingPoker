@@ -576,7 +576,7 @@ export default function Room() {
           <button
             onClick={() => setThemePanelOpen(true)}
             className="flex items-center justify-center h-6 w-6 sm:h-7 sm:w-7 rounded border transition-colors"
-            style={{ background: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.55)' }}
+            style={{ background: 'var(--ui-btn-ghost-bg)', borderColor: 'var(--ui-btn-ghost-border)', color: 'var(--ui-text-icon)' }}
             title="Themes"
           >
             <Palette className="w-[15px] h-[15px]" />
@@ -590,7 +590,7 @@ export default function Room() {
               style={
                 menuOpen
                   ? { background: 'rgba(0,212,255,0.12)', borderColor: 'rgba(0,212,255,0.3)', color: 'rgba(0,212,255,0.9)' }
-                  : { background: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.55)' }
+                  : { background: 'var(--ui-btn-ghost-bg)', borderColor: 'var(--ui-btn-ghost-border)', color: 'var(--ui-text-icon)' }
               }
               title="Menu"
             >
@@ -608,7 +608,7 @@ export default function Room() {
                   style={{
                     width: 220,
                     background: 'var(--ui-panel-modal)',
-                    borderColor: 'rgba(255,255,255,0.12)',
+                    borderColor: 'var(--ui-border)',
                     backdropFilter: 'blur(12px)',
                   }}
                 >
@@ -617,11 +617,11 @@ export default function Room() {
                     <button
                       onClick={() => setChangingName(true)}
                       className="w-full flex items-center gap-2.5 px-3 py-2.5 text-[12px] transition-colors hover:bg-white/6 text-left"
-                      style={{ color: 'rgba(255,255,255,0.7)' }}
+                      style={{ color: 'var(--ui-text)' }}
                     >
                       <User className="w-3.5 h-3.5 shrink-0" style={{ color: '#00d4ff' }} />
                       Change Name
-                      <span className="ml-auto text-[10px] truncate max-w-[70px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                      <span className="ml-auto text-[10px] truncate max-w-[70px]" style={{ color: 'var(--ui-text-muted)' }}>
                         {playerName}
                       </span>
                     </button>
@@ -641,31 +641,31 @@ export default function Room() {
                       />
                       <div className="flex gap-1.5">
                         <button onClick={handleChangeName} className="flex-1 h-6 rounded-lg text-[10px] font-bold" style={{ background: 'rgba(0,212,255,0.2)', color: '#00d4ff' }}>Save</button>
-                        <button onClick={() => setChangingName(false)} className="flex-1 h-6 rounded-lg text-[10px] font-bold hover:bg-white/8" style={{ color: 'rgba(255,255,255,0.4)' }}>Cancel</button>
+                        <button onClick={() => setChangingName(false)} className="flex-1 h-6 rounded-lg text-[10px] font-bold hover:bg-white/8" style={{ color: 'var(--ui-text-dim)' }}>Cancel</button>
                       </div>
                     </div>
                   )}
 
-                  <div style={{ height: 1, background: 'rgba(255,255,255,0.07)' }} />
+                  <div style={{ height: 1, background: 'var(--ui-divider)' }} />
 
                   {/* How to Play */}
                   <button
                     onClick={() => { setHowToPlayOpen(true); setMenuOpen(false); }}
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 text-[12px] transition-colors hover:bg-white/6 text-left"
-                    style={{ color: 'rgba(255,255,255,0.7)' }}
+                    style={{ color: 'var(--ui-text)' }}
                   >
                     <HelpCircle className="w-3.5 h-3.5 shrink-0" style={{ color: '#ff2d78' }} />
                     How to Play
                   </button>
 
-                  <div style={{ height: 1, background: 'rgba(255,255,255,0.07)' }} />
+                  <div style={{ height: 1, background: 'var(--ui-divider)' }} />
 
                   {/* Stand Up — hidden in bot tables */}
                   {isSeated && !roomState.isBotTable && (
                     <button
                       onClick={handleStandUp}
                       className="w-full flex items-center gap-2.5 px-3 py-2.5 text-[12px] transition-colors hover:bg-white/6 text-left"
-                      style={{ color: 'rgba(255,255,255,0.7)' }}
+                      style={{ color: 'var(--ui-text)' }}
                     >
                       <LogOut className="w-3.5 h-3.5 shrink-0" style={{ color: 'rgba(255,200,21,0.7)' }} />
                       Stand Up
@@ -677,7 +677,7 @@ export default function Room() {
                     <button
                       onClick={handleOpenSettings}
                       className="w-full flex items-center gap-2.5 px-3 py-2.5 text-[12px] transition-colors hover:bg-white/6 text-left"
-                      style={{ color: 'rgba(255,255,255,0.7)' }}
+                      style={{ color: 'var(--ui-text)' }}
                     >
                       <Settings className="w-3.5 h-3.5 shrink-0" style={{ color: '#a78bfa' }} />
                       Table Settings
@@ -689,7 +689,7 @@ export default function Room() {
                     onClick={handleExportLog}
                     disabled={exportingLog}
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 text-[12px] transition-colors hover:bg-white/6 text-left disabled:opacity-50"
-                    style={{ color: 'rgba(255,255,255,0.7)' }}
+                    style={{ color: 'var(--ui-text)' }}
                   >
                     <Download className="w-3.5 h-3.5 shrink-0" style={{ color: '#34d399' }} />
                     {exportingLog ? 'Generating…' : 'Export Room Log'}
@@ -939,7 +939,7 @@ export default function Room() {
                 <Settings className="w-4 h-4 shrink-0" style={{ color: '#a78bfa' }} />
                 <span className="font-black text-sm uppercase tracking-widest" style={{ color: '#a78bfa' }}>Table Settings</span>
                 <span className="ml-auto text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border"
-                  style={{ color: 'rgba(255,255,255,0.25)', borderColor: 'rgba(255,255,255,0.1)' }}>
+                  style={{ color: 'var(--ui-text-ghost)', borderColor: 'var(--ui-border-faint)' }}>
                   Applies next round
                 </span>
               </div>
@@ -947,7 +947,7 @@ export default function Room() {
               <div className="px-5 py-4 flex flex-col gap-4">
                 {/* Blinds + chips */}
                 <div>
-                  <p className="text-[10px] uppercase tracking-widest font-bold mb-2" style={{ color: 'rgba(255,255,255,0.35)' }}>Blinds & Chips</p>
+                  <p className="text-[10px] uppercase tracking-widest font-bold mb-2" style={{ color: 'var(--ui-text-faint)' }}>Blinds & Chips</p>
                   <div className="grid grid-cols-3 gap-2">
                     {[
                       { label: 'Sm Blind', value: settingsSB, set: setSettingsSB, min: 1 },
@@ -955,16 +955,16 @@ export default function Room() {
                       { label: 'Starting Balance', value: settingsChips, set: setSettingsChips, min: 100 },
                     ].map(({ label, value, set, min }) => (
                       <div key={label}>
-                        <label className="block text-[9px] uppercase tracking-wide font-bold mb-1" style={{ color: 'rgba(255,255,255,0.35)' }}>{label}</label>
+                        <label className="block text-[9px] uppercase tracking-wide font-bold mb-1" style={{ color: 'var(--ui-text-faint)' }}>{label}</label>
                         <input
                           type="number"
                           value={value}
                           onChange={e => set(Number(e.target.value))}
                           min={min}
-                          className="w-full rounded-lg text-center text-sm font-bold text-white px-2 py-2 outline-none transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                          style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}
+                          className="w-full rounded-lg text-center text-sm font-bold px-2 py-2 outline-none transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          style={{ background: 'var(--ui-surface-md)', border: '1px solid var(--ui-border-faint)', color: 'var(--ui-text)' }}
                           onFocus={e => (e.currentTarget.style.borderColor = 'rgba(167,139,250,0.5)')}
-                          onBlur={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)')}
+                          onBlur={e => (e.currentTarget.style.borderColor = 'var(--ui-border-faint)')}
                         />
                       </div>
                     ))}
@@ -973,7 +973,7 @@ export default function Room() {
 
                 {/* Deck type */}
                 <div>
-                  <p className="text-[10px] uppercase tracking-widest font-bold mb-2" style={{ color: 'rgba(255,255,255,0.35)' }}>Deck Type</p>
+                  <p className="text-[10px] uppercase tracking-widest font-bold mb-2" style={{ color: 'var(--ui-text-faint)' }}>Deck Type</p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(['regular', 'jokers', 'infinite'] as const).map(dt => {
                       const cfg: Record<string, { icon: string; label: string; color: string; rgb: string }> = {
@@ -990,12 +990,12 @@ export default function Room() {
                           onClick={() => setSettingsDeck(dt)}
                           className="rounded-lg py-2 px-2 flex items-center gap-1.5 transition-all"
                           style={{
-                            border: `1.5px solid ${sel ? c.color : 'rgba(255,255,255,0.08)'}`,
-                            background: sel ? `rgba(${c.rgb},0.1)` : 'rgba(255,255,255,0.03)',
+                            border: `1.5px solid ${sel ? c.color : 'var(--ui-border-dim)'}`,
+                            background: sel ? `rgba(${c.rgb},0.1)` : 'var(--ui-surface)',
                           }}
                         >
-                          <span className="text-sm" style={{ color: sel ? c.color : 'rgba(255,255,255,0.3)' }}>{c.icon}</span>
-                          <span className="text-[11px] font-bold" style={{ color: sel ? c.color : 'rgba(255,255,255,0.55)' }}>{c.label}</span>
+                          <span className="text-sm" style={{ color: sel ? c.color : 'var(--ui-text-muted)' }}>{c.icon}</span>
+                          <span className="text-[11px] font-bold" style={{ color: sel ? c.color : 'var(--ui-text)' }}>{c.label}</span>
                         </button>
                       );
                     })}
@@ -1005,17 +1005,17 @@ export default function Room() {
                 {/* Players section (all non-bot players including host) */}
                 {roomState.players.filter(p => !p.isBot).length > 0 && (
                   <div>
-                    <p className="text-[10px] uppercase tracking-widest font-bold mb-2" style={{ color: 'rgba(255,255,255,0.35)' }}>Players</p>
+                    <p className="text-[10px] uppercase tracking-widest font-bold mb-2" style={{ color: 'var(--ui-text-faint)' }}>Players</p>
                     <div className="flex flex-col gap-0.5">
                       {roomState.players.filter(p => !p.isBot).map(p => {
                         const isSelf = p.id === myPlayerId;
                         const isConfirming = confirmAction?.playerId === p.id;
                         const isEditingBalance = balanceEdit?.playerId === p.id;
                         return (
-                          <div key={p.id} className="rounded-lg" style={{ background: isSelf ? 'rgba(0,212,255,0.04)' : 'rgba(255,255,255,0.03)', border: isSelf ? '1px solid rgba(0,212,255,0.1)' : '1px solid transparent' }}>
+                          <div key={p.id} className="rounded-lg" style={{ background: isSelf ? 'rgba(0,212,255,0.04)' : 'var(--ui-surface)', border: isSelf ? '1px solid rgba(0,212,255,0.1)' : '1px solid transparent' }}>
                             {isEditingBalance ? (
                               <div className="flex items-center gap-2 px-3 py-2">
-                                <span className="text-[11px] shrink-0" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                                <span className="text-[11px] shrink-0" style={{ color: 'var(--ui-text-dim)' }}>
                                   Set chips for <strong className="text-white/80">{p.name}</strong>:
                                 </span>
                                 <input
@@ -1032,8 +1032,8 @@ export default function Room() {
                                     }
                                     if (e.key === 'Escape') setBalanceEdit(null);
                                   }}
-                                  className="w-20 rounded text-center text-sm font-bold text-white px-2 py-1 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                  style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(34,197,94,0.4)' }}
+                                  className="w-20 rounded text-center text-sm font-bold px-2 py-1 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  style={{ background: 'var(--ui-surface-md)', border: '1px solid rgba(34,197,94,0.4)', color: 'var(--ui-text)' }}
                                 />
                                 <button
                                   onClick={() => {
@@ -1049,21 +1049,21 @@ export default function Room() {
                                 <button
                                   onClick={() => setBalanceEdit(null)}
                                   className="h-6 px-2 rounded text-[11px] font-bold hover:bg-white/8"
-                                  style={{ color: 'rgba(255,255,255,0.35)' }}
+                                  style={{ color: 'var(--ui-text-faint)' }}
                                 >
                                   ✕
                                 </button>
                               </div>
                             ) : !isConfirming ? (
                               <div className="flex items-center gap-1 px-3 py-2">
-                                <span className="flex-1 text-[12px] truncate" style={{ color: isSelf ? 'rgba(0,212,255,0.9)' : 'rgba(255,255,255,0.7)' }}>
+                                <span className="flex-1 text-[12px] truncate" style={{ color: isSelf ? 'rgba(0,212,255,0.9)' : 'var(--ui-text)' }}>
                                   {p.name}
                                   {isSelf && <span className="text-white/30 ml-1">(you)</span>}
                                   {p.isHost && !isSelf && <span className="text-yellow-400/50 ml-1">(host)</span>}
                                   {!p.connected && <span className="text-white/25 ml-1">(off)</span>}
                                   {p.afk && <span className="text-orange-400/50 ml-1">(afk)</span>}
                                 </span>
-                                <span className="text-[10px] font-mono shrink-0 mr-1" style={{ color: 'rgba(255,255,255,0.3)' }}>${p.chips.toLocaleString()}</span>
+                                <span className="text-[10px] font-mono shrink-0 mr-1" style={{ color: 'var(--ui-text-muted)' }}>${p.chips.toLocaleString()}</span>
                                 {/* Set balance button — hidden in bot tables */}
                                 {!roomState.isBotTable && (
                                   <button
@@ -1086,7 +1086,7 @@ export default function Room() {
                                     onClick={() => socket?.emit('set-player-perm', { targetId: p.id, perm, muted: !muted })}
                                     title={`${muted ? 'Enable' : 'Disable'} ${perm}`}
                                     className="h-6 px-1.5 rounded flex items-center transition-all"
-                                    style={{ color: 'rgba(255,255,255,0.6)', opacity: muted ? 0.2 : 0.7 }}
+                                    style={{ color: 'var(--ui-text-icon)', opacity: muted ? 0.2 : 0.7 }}
                                   >
                                     {icon}
                                   </button>
@@ -1115,7 +1115,7 @@ export default function Room() {
                               </div>
                             ) : (
                               <div className="flex items-center gap-2 px-3 py-2">
-                                <span className="flex-1 text-[11px]" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                                <span className="flex-1 text-[11px]" style={{ color: 'var(--ui-text-dim)' }}>
                                   {confirmAction.type === 'kick'
                                     ? <>Kick <strong className="text-white/80">{p.name}</strong>?</>
                                     : <>Make <strong className="text-white/80">{p.name}</strong> host?</>
@@ -1135,7 +1135,7 @@ export default function Room() {
                                 <button
                                   onClick={() => setConfirmAction(null)}
                                   className="h-6 px-2 rounded text-[11px] font-bold hover:bg-white/8"
-                                  style={{ color: 'rgba(255,255,255,0.35)' }}
+                                  style={{ color: 'var(--ui-text-faint)' }}
                                 >
                                   ✕
                                 </button>
@@ -1205,7 +1205,7 @@ export default function Room() {
               </div>
 
               {/* Room code display */}
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: 'var(--ui-surface)', border: '1px solid var(--ui-border-faint)' }}>
                 <span className="text-white/35 text-xs shrink-0">Room</span>
                 <span className="font-mono font-black text-white/80 text-lg tracking-widest flex-1">{roomState?.code ?? roomCode}</span>
               </div>
@@ -1214,7 +1214,7 @@ export default function Room() {
               <div className="flex gap-2">
                 <div
                   className="flex-1 px-3 py-2 rounded-lg text-[11px] font-mono text-white/50 truncate select-all"
-                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+                  style={{ background: 'var(--ui-surface)', border: '1px solid var(--ui-border-faint)' }}
                 >
                   {shareUrl}
                 </div>

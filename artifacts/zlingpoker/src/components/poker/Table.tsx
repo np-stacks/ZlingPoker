@@ -213,7 +213,7 @@ export function Table({ portrait = false, onSitRequest }: TableProps) {
                   <p className="text-yellow-400/50 text-[10px] text-center max-w-[140px] leading-relaxed">
                     The host has paused the game.
                   </p>
-                  <div className="text-[9px] font-mono text-white/30">
+                  <div className="text-[9px] font-mono" style={{ color: 'var(--ui-text-muted)' }}>
                     Room: <span className="text-white/60 font-bold">{roomState.code}</span>
                   </div>
                   {isHost && seatedCount >= 2 && (
@@ -258,7 +258,7 @@ export function Table({ portrait = false, onSitRequest }: TableProps) {
                   {botsEliminated > 0 && (
                     <div className="text-[9px]">
                       <span style={{ color: 'rgba(74,222,128,0.85)' }}>{botsEliminated} elim'd</span>
-                      <span className="text-white/20 mx-1">·</span>
+                      <span className="mx-1" style={{ color: 'rgba(255,255,255,0.20)' }}>·</span>
                       <span style={{ color: 'rgba(134,239,172,0.5)' }}>{botsRemaining} left</span>
                     </div>
                   )}
@@ -284,7 +284,7 @@ export function Table({ portrait = false, onSitRequest }: TableProps) {
                   <p className="text-white/40 text-[10px] text-center max-w-[140px] leading-relaxed">
                     Choose a seat, then wait for the host to start.
                   </p>
-                  <div className="text-[9px] font-mono text-white/30">
+                  <div className="text-[9px] font-mono" style={{ color: 'var(--ui-text-muted)' }}>
                     Room: <span className="text-white/60 font-bold">{roomState.code}</span>
                   </div>
                   {isHost && seatedCount >= 2 && (
@@ -301,7 +301,7 @@ export function Table({ portrait = false, onSitRequest }: TableProps) {
             ) : gameState ? (
               <div className="flex flex-col items-center gap-1 w-full">
                 <div className="flex items-center gap-1">
-                  <span className="text-white/30 uppercase tracking-[0.2em] font-bold text-[9px]">Pot</span>
+                  <span className="uppercase tracking-[0.2em] font-bold text-[9px]" style={{ color: 'rgba(255,255,255,0.30)' }}>Pot</span>
                   <span className={cn('font-mono font-black text-yellow-400', cfg.potText)}
                     style={{ textShadow: '0 0 12px rgba(250,204,21,0.4)' }}>
                     ${gameState.pot.toLocaleString()}
@@ -330,12 +330,12 @@ export function Table({ portrait = false, onSitRequest }: TableProps) {
                   ))}
                 </div>
 
-                <div className={cn('text-white/30 uppercase tracking-[0.25em] font-bold', cfg.phaseText)}>
+                <div className={cn('uppercase tracking-[0.25em] font-bold', cfg.phaseText)} style={{ color: 'rgba(255,255,255,0.30)' }}>
                   {PHASE_LABEL[gameState.phase] ?? gameState.phase}
                 </div>
 
                 {lastAction && !portrait && (
-                  <div className="text-[9px] text-white/35 italic text-center whitespace-nowrap">{lastAction}</div>
+                  <div className="text-[9px] italic text-center whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.35)' }}>{lastAction}</div>
                 )}
               </div>
             ) : null}

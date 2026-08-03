@@ -202,7 +202,8 @@ export function PlayerSeat({
             // Lobby / between hands: normal sit button
             <button
               onClick={onSit}
-              className="w-8 h-8 rounded-full border-2 border-dashed border-white/20 hover:border-cyan-500/60 hover:bg-cyan-500/10 text-white/30 hover:text-cyan-400 transition-all duration-200 font-bold text-[9px] flex items-center justify-center"
+              className="w-8 h-8 rounded-full border-2 border-dashed border-white/20 hover:border-cyan-500/60 hover:bg-cyan-500/10 hover:text-cyan-400 transition-all duration-200 font-bold text-[9px] flex items-center justify-center"
+              style={{ color: 'rgba(255,255,255,0.30)' }}
             >
               Sit
             </button>
@@ -265,7 +266,7 @@ export function PlayerSeat({
               transition={{ duration: 0.2 }}
               className="flex items-center gap-1"
             >
-              <span className="text-white/30 font-mono" style={{ fontSize: 10 }}>in pot</span>
+              <span className="font-mono" style={{ fontSize: 10, color: 'rgba(255,255,255,0.30)' }}>in pot</span>
               <span
                 className="font-mono font-bold whitespace-nowrap"
                 style={{
@@ -297,7 +298,8 @@ export function PlayerSeat({
             {isMe && (
               <button
                 onClick={() => setHideLocally(v => !v)}
-                className="mr-1 mt-0.5 text-white/25 hover:text-white/70 transition-colors shrink-0"
+                className="mr-1 mt-0.5 transition-colors shrink-0"
+                style={{ color: 'rgba(255,255,255,0.25)' }}
                 title={hideLocally ? 'Show hand' : 'Hide hand'}
               >
                 {hideLocally
@@ -362,7 +364,7 @@ export function PlayerSeat({
 
             {isFolded && (
               <div className="absolute inset-0 flex items-center justify-center z-20">
-                <span className="text-red-400 font-black uppercase bg-black/80 px-1 rounded" style={{ fontSize: 7 }}>
+                <span className="text-red-400 font-black uppercase px-1 rounded" style={{ fontSize: 7, background: 'rgba(0,0,0,0.80)' }}>
                   fold
                 </span>
               </div>

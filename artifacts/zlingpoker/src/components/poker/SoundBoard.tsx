@@ -165,7 +165,7 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
             ? { background: 'rgba(251,146,60,0.2)', borderColor: 'rgba(251,146,60,0.5)', color: '#fb923c' }
             : open
             ? { background: 'rgba(255,45,120,0.15)', borderColor: 'rgba(255,45,120,0.4)', color: '#ff2d78' }
-            : { background: 'rgba(0,0,0,0.50)', borderColor: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.55)' }
+            : { background: 'var(--ui-btn-ghost-bg)', borderColor: 'var(--ui-btn-ghost-border)', color: 'var(--ui-text-icon)' }
         }
         title={spamBlocked ? 'Slow down…' : 'Soundboard'}
       >
@@ -183,22 +183,22 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
             style={{
               width: 280,
               background: 'var(--ui-panel-modal)',
-              borderColor: 'rgba(255,255,255,0.12)',
+              borderColor: 'var(--ui-border)',
               backdropFilter: 'blur(12px)',
             }}
           >
             {/* Header */}
-            <div className="px-3 py-2 border-b flex items-center justify-between gap-2" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
+            <div className="px-3 py-2 border-b flex items-center justify-between gap-2" style={{ borderColor: 'var(--ui-border-dim)' }}>
               <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#ff2d78' }}>Soundboard</span>
               <div className="flex items-center gap-2">
-                <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.3)' }}>plays for everyone</span>
+                <span className="text-[10px]" style={{ color: 'var(--ui-text-muted)' }}>plays for everyone</span>
                 <button
                   onClick={onToggleMute}
                   className="flex items-center gap-1 h-5 px-1.5 rounded-lg border text-[10px] font-bold transition-all"
                   style={
                     muted
                       ? { background: 'rgba(255,45,120,0.18)', borderColor: 'rgba(255,45,120,0.4)', color: '#ff2d78' }
-                      : { background: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' }
+                      : { background: 'var(--ui-surface)', borderColor: 'var(--ui-border)', color: 'var(--ui-text-dim)' }
                   }
                   title={muted ? 'Unmute sounds' : 'Mute sounds'}
                 >
@@ -215,18 +215,18 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
                   key={s.id}
                   onClick={() => playBuiltIn(s)}
                   className="flex flex-col items-center gap-0.5 py-2 px-1 rounded-lg border transition-all hover:scale-105 active:scale-95"
-                  style={{ background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)' }}
+                  style={{ background: 'var(--ui-surface)', borderColor: 'var(--ui-border-faint)', color: 'var(--ui-text)' }}
                 >
                   <span className="text-xl">{s.emoji}</span>
-                  <span className="text-[9px] leading-tight text-center" style={{ color: 'rgba(255,255,255,0.45)' }}>{s.label}</span>
+                  <span className="text-[9px] leading-tight text-center" style={{ color: 'var(--ui-text-dim)' }}>{s.label}</span>
                 </button>
               ))}
             </div>
 
             {/* Custom sounds */}
             {customSounds.length > 0 && (
-              <div className="px-2 pb-2 border-t" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
-                <div className="text-[10px] uppercase tracking-widest pt-2 pb-1" style={{ color: 'rgba(255,255,255,0.3)' }}>
+              <div className="px-2 pb-2 border-t" style={{ borderColor: 'var(--ui-border-dim)' }}>
+                <div className="text-[10px] uppercase tracking-widest pt-2 pb-1" style={{ color: 'var(--ui-text-muted)' }}>
                   Your Uploads
                 </div>
                 <div className="flex flex-col gap-1">
@@ -237,7 +237,7 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
                           value={editEmoji}
                           onChange={e => setEditEmoji(e.target.value)}
                           className="w-9 h-7 text-center rounded-lg border text-[14px] bg-transparent outline-none"
-                          style={{ borderColor: 'rgba(255,255,255,0.2)', color: '#fff' }}
+                          style={{ borderColor: 'var(--ui-border)', color: 'var(--ui-text)' }}
                           maxLength={4}
                           placeholder="🎵"
                         />
@@ -246,14 +246,14 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
                           onChange={e => setEditLabel(e.target.value)}
                           onKeyDown={e => { if (e.key === 'Enter') saveEdit(s.id); if (e.key === 'Escape') setEditingId(null); }}
                           className="flex-1 h-7 px-2 rounded-lg border text-[11px] bg-transparent outline-none"
-                          style={{ borderColor: 'rgba(255,255,255,0.2)', color: '#fff' }}
+                          style={{ borderColor: 'var(--ui-border)', color: 'var(--ui-text)' }}
                           maxLength={24}
                           autoFocus
                         />
                         <button onClick={() => saveEdit(s.id)} className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-green-500/20" style={{ color: '#4ade80' }}>
                           <Check className="w-3 h-3" />
                         </button>
-                        <button onClick={() => setEditingId(null)} className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                        <button onClick={() => setEditingId(null)} className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/10" style={{ color: 'var(--ui-text-muted)' }}>
                           <X className="w-3 h-3" />
                         </button>
                       </div>
@@ -262,15 +262,15 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
                         <button
                           onClick={() => playCustom(s)}
                           className="flex-1 flex items-center gap-2 h-7 px-2 rounded-lg border text-left transition-all hover:scale-[1.02] active:scale-95"
-                          style={{ background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)', fontSize: 11 }}
+                          style={{ background: 'var(--ui-surface)', borderColor: 'var(--ui-border-faint)', color: 'var(--ui-text)', fontSize: 11 }}
                         >
                           <span className="text-sm">{s.emoji}</span>
                           <span className="truncate">{s.label}</span>
                         </button>
-                        <button onClick={() => startEdit(s)} className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.25)' }}>
+                        <button onClick={() => startEdit(s)} className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/10" style={{ color: 'var(--ui-text-muted)' }}>
                           <Pencil className="w-3 h-3" />
                         </button>
-                        <button onClick={() => removeCustom(s.id)} className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-red-500/20" style={{ color: 'rgba(255,255,255,0.25)' }}>
+                        <button onClick={() => removeCustom(s.id)} className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-red-500/20" style={{ color: 'var(--ui-text-muted)' }}>
                           <X className="w-3 h-3" />
                         </button>
                       </div>
@@ -281,13 +281,13 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
             )}
 
             {/* Upload */}
-            <div className="px-2 pb-2 border-t" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
+            <div className="px-2 pb-2 border-t" style={{ borderColor: 'var(--ui-border-dim)' }}>
               <input ref={fileInputRef} type="file" accept="audio/*" className="hidden" onChange={handleFileUpload} />
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
                 className="w-full mt-2 flex items-center justify-center gap-1.5 h-7 rounded-lg border text-[11px] font-bold transition-all hover:bg-white/8 disabled:opacity-40"
-                style={{ borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.45)' }}
+                style={{ borderColor: 'var(--ui-border)', color: 'var(--ui-text-dim)' }}
               >
                 <Upload className="w-3 h-3" />
                 {uploading ? 'Processing...' : 'Upload Sound (max 8s)'}

@@ -549,10 +549,10 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
           spamBlocked
             ? { background: 'rgba(251,146,60,0.2)', borderColor: 'rgba(251,146,60,0.5)', color: '#fb923c' }
             : locallyMuted
-            ? { background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.2)' }
+            ? { background: 'var(--ui-surface)', borderColor: 'var(--ui-border-dim)', color: 'var(--ui-text-ghost)' }
             : open
             ? { background: 'rgba(0,212,255,0.15)', borderColor: 'rgba(0,212,255,0.4)', color: '#00d4ff' }
-            : { background: 'rgba(0,0,0,0.50)', borderColor: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.55)' }
+            : { background: 'var(--ui-btn-ghost-bg)', borderColor: 'var(--ui-btn-ghost-border)', color: 'var(--ui-text-icon)' }
         }
         title={spamBlocked ? 'Slow down…' : locallyMuted ? 'Reactions muted' : 'Reactions'}
       >
@@ -577,8 +577,8 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
             {/* Search bar */}
             <div className="px-2 pt-2 pb-1.5">
               <div className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 border transition-colors"
-                style={{ background: 'rgba(255,255,255,0.05)', borderColor: isSearching ? 'rgba(0,212,255,0.4)' : 'rgba(255,255,255,0.1)' }}>
-                <Search className="w-3 h-3 shrink-0" style={{ color: isSearching ? '#00d4ff' : 'rgba(255,255,255,0.3)' }} />
+                style={{ background: 'var(--ui-surface)', borderColor: isSearching ? 'rgba(0,212,255,0.4)' : 'var(--ui-border-faint)' }}>
+                <Search className="w-3 h-3 shrink-0" style={{ color: isSearching ? '#00d4ff' : 'var(--ui-text-muted)' }} />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -612,7 +612,7 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
                     ))}
                   </div>
                 ) : (
-                  <div className="py-5 text-center text-[11px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                  <div className="py-5 text-center text-[11px]" style={{ color: 'var(--ui-text-muted)' }}>
                     No emojis found for "{searchQuery}"
                   </div>
                 )}
@@ -620,7 +620,7 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
             ) : (
               <>
                 {/* Category tabs */}
-                <div className="flex gap-0.5 px-1.5 pb-1.5 border-b overflow-x-auto scrollbar-none" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
+                <div className="flex gap-0.5 px-1.5 pb-1.5 border-b overflow-x-auto scrollbar-none" style={{ borderColor: 'var(--ui-border-dim)' }}>
                   {EMOJI_CATEGORIES.map((cat, i) => (
                     <button
                       key={i}
@@ -629,7 +629,7 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
                       style={
                         activeCategory === i
                           ? { background: 'rgba(0,212,255,0.18)', color: '#00d4ff' }
-                          : { color: 'rgba(255,255,255,0.4)', background: 'transparent' }
+                          : { color: 'var(--ui-text-dim)', background: 'transparent' }
                       }
                       title={cat.label.split(' ').slice(1).join(' ')}
                     >
@@ -668,8 +668,8 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
                               style={{
                                 fontSize: r === '10' ? 9 : 10,
                                 color,
-                                borderColor: 'rgba(255,255,255,0.12)',
-                                background: 'rgba(255,255,255,0.05)',
+                                borderColor: 'var(--ui-border)',
+                                background: 'var(--ui-surface)',
                                 minWidth: r === '10' ? 22 : 18,
                               }}
                             >
@@ -695,14 +695,14 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
                                 onChange={e => setEditImgName(e.target.value)}
                                 onKeyDown={e => { if (e.key === 'Enter') saveImgName(img.id); if (e.key === 'Escape') setEditImgId(null); }}
                                 className="flex-1 h-7 px-2 rounded-lg border text-[11px] bg-transparent outline-none"
-                                style={{ borderColor: 'rgba(255,255,255,0.2)', color: '#fff' }}
+                                style={{ borderColor: 'var(--ui-border)', color: 'var(--ui-text)' }}
                                 maxLength={24}
                                 autoFocus
                               />
                               <button onClick={() => saveImgName(img.id)} className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-green-500/20" style={{ color: '#4ade80' }}>
                                 <Check className="w-3 h-3" />
                               </button>
-                              <button onClick={() => setEditImgId(null)} className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                              <button onClick={() => setEditImgId(null)} className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/10" style={{ color: 'var(--ui-text-muted)' }}>
                                 <X className="w-3 h-3" />
                               </button>
                             </div>
@@ -711,11 +711,11 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
                               <button
                                 onClick={() => sendImageReaction(img.data)}
                                 className="w-full aspect-square rounded-lg border overflow-hidden transition-all hover:scale-105 active:scale-95 flex items-center justify-center"
-                                style={{ borderColor: 'rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.04)' }}
+                                style={{ borderColor: 'var(--ui-border)', background: 'var(--ui-surface)' }}
                               >
                                 <img src={img.data} alt={img.name} className="max-w-full max-h-full object-contain" />
                               </button>
-                              <div className="text-center text-[8px] mt-0.5 truncate px-0.5" style={{ color: 'rgba(255,255,255,0.4)' }}>{img.name}</div>
+                              <div className="text-center text-[8px] mt-0.5 truncate px-0.5" style={{ color: 'var(--ui-text-dim)' }}>{img.name}</div>
                               <div className="absolute top-0.5 right-0.5 hidden group-hover:flex gap-0.5">
                                 <button onClick={() => { setEditImgId(img.id); setEditImgName(img.name); }}
                                   className="w-4 h-4 flex items-center justify-center rounded bg-black/60 hover:bg-blue-500/40"
@@ -734,17 +734,17 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
                       </div>
                     )}
                     {customImages.length === 0 && (
-                      <div className="px-3 py-4 text-center text-[11px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                      <div className="px-3 py-4 text-center text-[11px]" style={{ color: 'var(--ui-text-muted)' }}>
                         Upload images to use as reactions
                       </div>
                     )}
-                    <div className="px-2 pb-2 border-t" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
+                    <div className="px-2 pb-2 border-t" style={{ borderColor: 'var(--ui-border-dim)' }}>
                       <input ref={imgFileRef} type="file" accept="image/*" className="hidden" onChange={handleImgUpload} />
                       <button
                         onClick={() => imgFileRef.current?.click()}
                         disabled={imgUploading}
                         className="w-full mt-2 flex items-center justify-center gap-1.5 h-7 rounded-lg border text-[11px] font-bold transition-all hover:bg-white/8 disabled:opacity-40"
-                        style={{ borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.45)' }}
+                        style={{ borderColor: 'var(--ui-border)', color: 'var(--ui-text-dim)' }}
                       >
                         <Upload className="w-3 h-3" />
                         {imgUploading ? 'Processing...' : 'Upload Image'}
@@ -756,8 +756,8 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
               </>
             )}
 
-            <div className="flex items-center justify-between px-3 py-1.5 border-t" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
-              <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.25)' }}>
+            <div className="flex items-center justify-between px-3 py-1.5 border-t" style={{ borderColor: 'var(--ui-border-dim)' }}>
+              <span className="text-[10px]" style={{ color: 'var(--ui-text-ghost)' }}>
                 {!isSearching && activeCategory < CARDS_IDX ? 'Reactions appear on everyone\'s screen' : ''}
               </span>
               <button
@@ -766,7 +766,7 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
                 style={
                   locallyMuted
                     ? { background: 'rgba(239,68,68,0.12)', borderColor: 'rgba(239,68,68,0.35)', color: 'rgba(239,68,68,0.8)' }
-                    : { background: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' }
+                    : { background: 'var(--ui-surface)', borderColor: 'var(--ui-border)', color: 'var(--ui-text-dim)' }
                 }
                 title={locallyMuted ? 'Enable reactions' : 'Disable reactions locally'}
               >

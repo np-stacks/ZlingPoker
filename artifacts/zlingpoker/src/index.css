@@ -290,8 +290,13 @@ html.zp-light .bg-white\/7 { background-color: rgba(0,0,0,0.05) !important; }
 html.zp-light .bg-white\/6 { background-color: rgba(0,0,0,0.04) !important; }
 html.zp-light .bg-white\/5 { background-color: rgba(0,0,0,0.04) !important; }
 
-html.zp-light .hover\:bg-white\/6:hover { background-color: rgba(0,0,0,0.05) !important; }
-html.zp-light .hover\:bg-white\/5:hover { background-color: rgba(0,0,0,0.04) !important; }
+html.zp-light .hover\:bg-white\/10:hover { background-color: rgba(0,0,0,0.06) !important; }
+html.zp-light .hover\:bg-white\/8:hover  { background-color: rgba(0,0,0,0.05) !important; }
+html.zp-light .hover\:bg-white\/6:hover  { background-color: rgba(0,0,0,0.05) !important; }
+html.zp-light .hover\:bg-white\/5:hover  { background-color: rgba(0,0,0,0.04) !important; }
+
+html.zp-light .placeholder\:text-white\/45::placeholder { color: rgba(0,0,0,0.40) !important; }
+html.zp-light .placeholder\:text-white\/25::placeholder { color: rgba(0,0,0,0.28) !important; }
 
 html.zp-light .bg-black\/85 { background-color: rgba(255,255,255,0.92) !important; }
 html.zp-light .bg-black\/80 { background-color: rgba(255,255,255,0.90) !important; }
