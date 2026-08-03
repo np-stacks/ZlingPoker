@@ -185,13 +185,14 @@ function FeltSwatch({ opt, selected, onSelect }: {
           overflow: 'hidden',
           border: `3px solid ${opt.rail}`,
           boxShadow: `0 0 0 1px ${opt.railGlow}, 0 3px 8px rgba(0,0,0,0.6)`,
-          backgroundImage: hasOverlay
-            ? `${opt.previewOverlay}, ${opt.previewBg.includes('gradient') ? opt.previewBg : `linear-gradient(135deg, ${opt.previewBg} 0%, ${opt.previewBg} 100%)`}`
-            : undefined,
+          backgroundImage: hasOverlay ? opt.previewOverlay : undefined,
           backgroundSize: hasOverlay && opt.previewOverlaySize
-            ? `${opt.previewOverlaySize}, cover`
+            ? opt.previewOverlaySize
             : undefined,
-          backgroundColor: !hasOverlay ? opt.previewBg : undefined,
+          backgroundPosition: hasOverlay && opt.previewOverlayPosition
+            ? opt.previewOverlayPosition
+            : undefined,
+          backgroundColor: opt.previewBg,
         }}
       >
         <div style={{

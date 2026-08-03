@@ -151,6 +151,7 @@ export function Table({ portrait = false, onSitRequest }: TableProps) {
               borderRadius: 41,
               backgroundImage: feltOpt.feltOverlay,
               backgroundSize: feltOpt.feltOverlaySize ?? undefined,
+              backgroundPosition: feltOpt.feltOverlayPosition ?? undefined,
             }} />
           )}
           {/* Inner decorative border line — sits above the pattern */}

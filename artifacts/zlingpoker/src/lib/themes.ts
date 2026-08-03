@@ -1908,12 +1908,14 @@ export interface FeltOption {
   felt: string;
   feltOverlay?: string;
   feltOverlaySize?: string;
+  feltOverlayPosition?: string;
   rail: string;
   railGlow: string;
   innerBorder: string;
   previewBg: string;
   previewOverlay?: string;
   previewOverlaySize?: string;
+  previewOverlayPosition?: string;
 }
 
 export const FELT_OPTIONS: FeltOption[] = [
@@ -2229,14 +2231,16 @@ export const FELT_OPTIONS: FeltOption[] = [
     label: 'Zigzag',
     tag: 'Pattern',
     felt: 'radial-gradient(ellipse at 50% 35%, #0e1a30 0%, #081020 55%, #040810 100%)',
-    feltOverlay: 'linear-gradient(135deg, rgba(100,160,255,0.055) 25%, transparent 25%) -12px 0, linear-gradient(225deg, rgba(100,160,255,0.055) 25%, transparent 25%) -12px 0, linear-gradient(315deg, rgba(100,160,255,0.055) 25%, transparent 25%), linear-gradient(45deg, rgba(100,160,255,0.055) 25%, transparent 25%)',
+    feltOverlay: 'linear-gradient(135deg, rgba(100,160,255,0.055) 25%, transparent 25%), linear-gradient(225deg, rgba(100,160,255,0.055) 25%, transparent 25%), linear-gradient(315deg, rgba(100,160,255,0.055) 25%, transparent 25%), linear-gradient(45deg, rgba(100,160,255,0.055) 25%, transparent 25%)',
     feltOverlaySize: '24px 24px',
+    feltOverlayPosition: '-12px 0, -12px 0, 0 0, 0 0',
     rail: '#060c18',
     railGlow: 'rgba(80,140,255,0.22)',
     innerBorder: 'rgba(100,160,255,0.12)',
     previewBg: '#081020',
-    previewOverlay: 'linear-gradient(135deg, rgba(120,180,255,0.32) 25%, transparent 25%) -6px 0, linear-gradient(225deg, rgba(120,180,255,0.32) 25%, transparent 25%) -6px 0, linear-gradient(315deg, rgba(120,180,255,0.32) 25%, transparent 25%), linear-gradient(45deg, rgba(120,180,255,0.32) 25%, transparent 25%)',
+    previewOverlay: 'linear-gradient(135deg, rgba(120,180,255,0.32) 25%, transparent 25%), linear-gradient(225deg, rgba(120,180,255,0.32) 25%, transparent 25%), linear-gradient(315deg, rgba(120,180,255,0.32) 25%, transparent 25%), linear-gradient(45deg, rgba(120,180,255,0.32) 25%, transparent 25%)',
     previewOverlaySize: '10px 10px',
+    previewOverlayPosition: '-6px 0, -6px 0, 0 0, 0 0',
   },
 
   // ── New Luxury ───────────────────────────────────────────────────────────────
