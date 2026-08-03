@@ -66,10 +66,9 @@ export function PlayerSeat({
   const showActive = isActive && !isFolded && !isShowdown;
   const handActive = !!gameState && gameState.phase !== 'showdown';
 
-  // In uncontested pots, only show gold if the player voluntarily showed their hand
+  // isWinner: true for any winner, including uncontested pots (drives opacity / loser-dim exclusion)
   const isWinner = isShowdown
-    && !!lastHandResult?.winners.find(w => w.playerId === player?.id)
-    && (!lastHandResult.uncontested || !!player?.showCards);
+    && !!lastHandResult?.winners.find(w => w.playerId === player?.id);
   const winnerBestCardIds = useMemo(() => {
     if (!isShowdown || !lastHandResult || !player) return new Set<string>();
     if (lastHandResult.uncontested && !player.showCards) return new Set<string>();
