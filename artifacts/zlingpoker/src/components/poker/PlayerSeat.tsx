@@ -224,7 +224,7 @@ export function PlayerSeat({
   //   eliminated → 30% + grayscale
   const wrapperOpacity = isEliminated ? 0.3
     : effectiveFolded ? 0.4
-    : effectiveIsLoser ? 0.6
+    : effectiveIsLoser ? 0.75
     : 1;
   const wrapperFilter = (isEliminated || effectiveFolded) ? 'grayscale(1)' : 'none';
 
