@@ -28,7 +28,11 @@ function loadTheme(): ThemeSettings {
     const raw = localStorage.getItem(THEME_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<ThemeSettings>;
-      return { ...DEFAULT_THEME, ...parsed };
+      const merged = { ...DEFAULT_THEME, ...parsed };
+      // Always derive mode from the saved background so light backgrounds
+      // restore light mode correctly even on first load after a page refresh.
+      merged.mode = modeForBg(merged.backgroundId);
+      return merged;
     }
   } catch {}
   return DEFAULT_THEME;
@@ -92,6 +96,12 @@ function applyMode(mode: LightDark) {
   }
 }
 
+/** Derive the correct mode purely from the background id. */
+function modeForBg(id: BackgroundId): LightDark {
+  if (id === 'custom') return 'dark';
+  return getBgOption(id).tag === 'Light' ? 'light' : 'dark';
+}
+
 function loadNameTagId(): NameTagId {
   try { return (localStorage.getItem(NAME_TAG_STORAGE_KEY) as NameTagId) || 'none'; } catch { return 'none'; }
 }
@@ -143,7 +153,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     <ThemeContext.Provider value={{
       theme,
       setMode: (m) => update({ mode: m }),
-      setBackground: (id) => update({ backgroundId: id }),
+      setBackground: (id) => update({ backgroundId: id, mode: modeForBg(id) }),
       setCardBack: (id) => update({ cardBackId: id }),
       setFelt: (id) => update({ feltId: id }),
       customBgUrl,

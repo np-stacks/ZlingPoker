@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, Upload, Trash2, Sun, Moon } from 'lucide-react';
+import { X, Check, Upload, Trash2 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useSocket } from '@/context/SocketContext';
 import {
@@ -341,7 +341,7 @@ interface ThemePanelProps {
 }
 
 export function ThemePanel({ open, onClose }: ThemePanelProps) {
-  const { theme, setMode, setBackground, setCardBack, setFelt, customBgUrl, setCustomBackground, nameTagId, setNameTag } = useTheme();
+  const { theme, setBackground, setCardBack, setFelt, customBgUrl, setCustomBackground, nameTagId, setNameTag } = useTheme();
   const { socket } = useSocket();
   const [category, setCategory] = useState<Category>('background');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -410,39 +410,6 @@ export function ThemePanel({ open, onClose }: ThemePanelProps) {
               >
                 <X className="w-4 h-4" />
               </button>
-            </div>
-
-            {/* Dark / Light mode toggle */}
-            <div className="px-5 py-3 border-b shrink-0" style={{ borderColor: 'var(--ui-divider)' }}>
-              <div
-                className="flex rounded-xl overflow-hidden"
-                style={{ background: 'var(--ui-panel-tab-bg)', border: '1px solid var(--ui-border-dim)' }}
-              >
-                <button
-                  onClick={() => setMode('dark')}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 text-[10px] font-bold uppercase tracking-wide transition-all rounded-l-xl"
-                  style={
-                    theme.mode === 'dark'
-                      ? { background: 'var(--ui-accent-tint)', color: 'var(--ui-accent-text)', outline: '1px solid var(--ui-accent-outline)' }
-                      : { color: 'var(--ui-panel-tab-text)' }
-                  }
-                >
-                  <Moon className="w-3 h-3" />
-                  Dark
-                </button>
-                <button
-                  onClick={() => setMode('light')}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 text-[10px] font-bold uppercase tracking-wide transition-all rounded-r-xl"
-                  style={
-                    theme.mode === 'light'
-                      ? { background: 'var(--ui-accent-tint)', color: 'var(--ui-accent-text)', outline: '1px solid var(--ui-accent-outline)' }
-                      : { color: 'var(--ui-panel-tab-text)' }
-                  }
-                >
-                  <Sun className="w-3 h-3" />
-                  Light
-                </button>
-              </div>
             </div>
 
             {/* Category tabs */}
