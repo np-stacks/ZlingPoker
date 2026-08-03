@@ -225,8 +225,6 @@ export function PlayerSeat({
         ? 'opacity-30 grayscale'
         : effectiveFolded
         ? 'opacity-40 grayscale'
-        : effectiveIsLoser
-        ? 'opacity-60'
         : '',
     )}>
 
