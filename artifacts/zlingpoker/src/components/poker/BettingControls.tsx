@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { playClickSound, playChimeSound } from '@/lib/audio';
 import { useToast } from '@/hooks/use-toast';
 
-type PreAction = 'fold' | 'check' | 'call' | null;
+type PreAction = 'fold' | 'check' | 'call' | 'raise' | null;
 
 const TIMER_SECONDS = 20;
 
@@ -189,6 +189,26 @@ export function BettingControls() {
     if (preAction === 'fold') action = { action: chk ? 'check' : 'fold' };
     else if (preAction === 'check' && chk) action = { action: 'check' };
     else if (preAction === 'call' && !chk) action = { action: 'call' };
+    else if (preAction === 'raise') {
+      // Re-evaluate raise conditions at execution time
+      const curMinRaise = gameState.minRaise ?? bigBlind;
+      const curRaiseMinAdd = atc + curMinRaise;
+      const maxChips = me.chips;
+      const canRaiseNow =
+        !roomState.players
+          .filter(p => p.id !== me.id && p.seatIndex >= 0 && !p.folded)
+          .every(p => p.allIn) &&
+        maxChips > 0 &&
+        maxChips + me.currentBet > gameState.currentBet;
+      if (canRaiseNow) {
+        const raiseAdd = Math.min(curRaiseMinAdd, maxChips);
+        action = { action: 'raise', amount: me.currentBet + raiseAdd };
+      } else {
+        // Raise is no longer available — just clear the pre-action
+        setPreAction(null);
+        return;
+      }
+    }
     if (action) {
       socket.emit('player-action', action);
       setPreAction(null);
@@ -470,7 +490,7 @@ export function BettingControls() {
                     key={id}
                     onClick={() => setPreAction(active ? null : (id === 'fold' ? 'fold' : canCheck ? 'check' : 'call'))}
                     className={cn(
-                      'h-8 px-4 rounded text-[12px] font-bold border transition-colors shrink-0',
+                      'h-9 px-4 rounded text-[13px] font-bold border transition-colors shrink-0',
                       active
                         ? id === 'fold'
                           ? 'bg-red-500/20 border-red-500/50 text-red-300'
@@ -482,6 +502,19 @@ export function BettingControls() {
                   </button>
                 );
               })}
+              {!raiseDisabled && (
+                <button
+                  onClick={() => setPreAction(preAction === 'raise' ? null : 'raise')}
+                  className={cn(
+                    'h-9 px-4 rounded text-[13px] font-bold border transition-colors shrink-0',
+                    preAction === 'raise'
+                      ? 'bg-purple-600/20 border-purple-500/50 text-purple-300'
+                      : 'bg-white/5 border-white/10 text-white/40 hover:text-white/70'
+                  )}
+                >
+                  {preAction === 'raise' ? '✓ ' : ''}Raise ${raiseMinAdditional.toLocaleString()}
+                </button>
+              )}
             </>
           )}
 
