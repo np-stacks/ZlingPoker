@@ -14,6 +14,8 @@ const SHOWDOWN_DURATION = 9;
 export function BettingControls() {
   const { socket, roomState, myPlayerId, handResultTimestamp } = useSocket();
   const [raiseAmount, setRaiseAmount] = useState(0);
+  const [raiseInputText, setRaiseInputText] = useState('0');
+  const raiseInputFocused = useRef(false);
   const [raiseOpen, setRaiseOpen] = useState(false);
   const [preAction, setPreAction] = useState<PreAction>(null);
   const [showPing, setShowPing] = useState(false);
@@ -94,6 +96,14 @@ export function BettingControls() {
     setRaiseAmount(raiseMinAdditional);
     setSelectedPreset(null);
   }, [gameState?.minRaise, gameState?.phase, gameState?.currentPlayerSeatIndex]);
+
+  // Keep the text input in sync with raiseAmount changes from the slider or preset buttons,
+  // but only when the text field isn't actively focused (so we don't interrupt typing).
+  useEffect(() => {
+    if (!raiseInputFocused.current) {
+      setRaiseInputText(String(safeRaiseAmount));
+    }
+  }, [safeRaiseAmount]);
 
   // Auto-clear pre-selection at the start of every new betting round or new hand
   useEffect(() => {
@@ -350,13 +360,28 @@ export function BettingControls() {
                   }}
                 />
                 <input
-                  type="number"
-                  value={safeRaiseAmount}
-                  min={sliderMin}
-                  max={raiseMaxAdditional}
-                  step={bigBlind}
-                  onChange={(e) => { setRaiseAmount(Math.max(sliderMin, Math.min(raiseMaxAdditional, Number(e.target.value)))); setSelectedPreset(null); }}
-                  className="w-20 text-center text-xs font-mono font-bold bg-white/5 border border-white/15 rounded px-1.5 py-1 text-white focus:border-purple-500/60 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={raiseInputText}
+                  onFocus={() => { raiseInputFocused.current = true; }}
+                  onBlur={() => {
+                    raiseInputFocused.current = false;
+                    const parsed = parseInt(raiseInputText, 10);
+                    const clamped = isNaN(parsed) ? sliderMin : Math.max(sliderMin, Math.min(raiseMaxAdditional, parsed));
+                    setRaiseAmount(clamped);
+                    setRaiseInputText(String(clamped));
+                    setSelectedPreset(null);
+                  }}
+                  onChange={(e) => {
+                    // Strip everything except digits — no decimals, no minus signs
+                    const digits = e.target.value.replace(/[^0-9]/g, '');
+                    setRaiseInputText(digits);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                  }}
+                  className="w-20 text-center text-xs font-mono font-bold bg-white/5 border border-white/15 rounded px-1.5 py-1 text-white focus:border-purple-500/60 focus:outline-none"
                 />
               </div>
             </motion.div>

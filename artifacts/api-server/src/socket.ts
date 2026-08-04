@@ -526,7 +526,17 @@ export function setupSocketIO(httpServer: http.Server): Server {
     let safety = 8;
     while (newPhase !== 'showdown' && safety-- > 0) {
       const canAct = room.players.filter((p) => p.seatIndex >= 0 && !p.folded && !p.allIn);
-      if (canAct.length > 0) break;
+      // Only stop when 2+ players can actually bet against each other.
+      // A single non-all-in player with all opponents all-in has no meaningful
+      // action — standard poker rules say run the board and show all cards.
+      if (canAct.length > 1) break;
+
+      // Flip every remaining non-folded player's cards face-up for the runout.
+      for (const p of room.players) {
+        if (p.seatIndex >= 0 && !p.folded) p.showCards = true;
+      }
+      broadcastRoomState(room);
+
       await new Promise<void>(resolve => setTimeout(resolve, 1800));
       if (!getRoom(room.code)) break;
       newPhase = advancePhase(room);

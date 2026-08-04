@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useRoute, useLocation } from 'wouter';
-import { useSocket } from '@/context/SocketContext';
+import { useSocket, ChatMessage } from '@/context/SocketContext';
 import { CheatProvider } from '@/context/CheatContext';
 import { Table } from '@/components/poker/Table';
 import { ChatPanel } from '@/components/poker/ChatPanel';
@@ -316,16 +316,23 @@ export default function Room() {
     socket?.emit('choose-seat', { seatIndex });
   };
 
-  const prevChatLenRef = useRef(0);
   const [unreadCount, setUnreadCount] = useState(0);
+  const chatOpenRef = useRef(chatOpen);
+  chatOpenRef.current = chatOpen;
 
+  // Increment unread badge on each incoming non-system chat message when chat is closed.
+  // We listen directly on the socket (same event SocketContext uses) so we never miss a
+  // message or fire spuriously when room-state refreshes without new chat.
   useEffect(() => {
-    const nonSystemLen = roomState?.chat.filter(m => !m.isSystem).length ?? 0;
-    if (!chatOpen && nonSystemLen > prevChatLenRef.current) {
-      setUnreadCount(v => v + (nonSystemLen - prevChatLenRef.current));
-    }
-    prevChatLenRef.current = nonSystemLen;
-  }, [roomState?.chat, chatOpen]);
+    if (!socket) return;
+    const handleChatMessage = (msg: ChatMessage) => {
+      if (!msg.isSystem && !chatOpenRef.current) {
+        setUnreadCount(v => v + 1);
+      }
+    };
+    socket.on('chat-message', handleChatMessage);
+    return () => { socket.off('chat-message', handleChatMessage); };
+  }, [socket]);
 
   useEffect(() => {
     if (chatOpen) setUnreadCount(0);
