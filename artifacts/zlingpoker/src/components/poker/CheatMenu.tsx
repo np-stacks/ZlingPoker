@@ -1178,37 +1178,37 @@ export function CheatMenu() {
                   )}
 
                   <div className={cn('flex flex-col gap-1.5', rankingsIncompatible ? 'pointer-events-none opacity-40' : '')}>
-                    <div className="flex gap-1.5">
-                      <select
-                        value={addingRankPlayer}
-                        onChange={e => setAddingRankPlayer(e.target.value)}
-                        className="flex-1 text-[11px] rounded-lg px-2 py-1.5 border border-white/10 outline-none focus:border-purple-500/50"
-                        style={DARK_SELECT}
-                      >
-                        <option value="" style={DARK_OPTION}>Select player…</option>
-                        {seatedPlayers.map(p => (
-                          <option key={p.id} value={p.id} style={DARK_OPTION}>{p.name}</option>
-                        ))}
-                      </select>
+                    <select
+                      value={addingRankPlayer}
+                      onChange={e => setAddingRankPlayer(e.target.value)}
+                      className="w-full text-[11px] rounded-lg px-2 py-1.5 border border-white/10 outline-none focus:border-purple-500/50"
+                      style={DARK_SELECT}
+                    >
+                      <option value="" style={DARK_OPTION}>Select player…</option>
+                      {seatedPlayers.map(p => (
+                        <option key={p.id} value={p.id} style={DARK_OPTION}>{p.name}</option>
+                      ))}
+                    </select>
+                    <div className="flex gap-1.5 items-center">
                       <select
                         value={effectiveRanking}
                         onChange={e => setAddingRanking(e.target.value)}
-                        className="flex-1 text-[11px] rounded-lg px-2 py-1.5 border border-white/10 outline-none focus:border-purple-500/50"
+                        className="flex-1 min-w-0 text-[11px] rounded-lg px-2 py-1.5 border border-white/10 outline-none focus:border-purple-500/50"
                         style={DARK_SELECT}
                       >
                         {handRankingsList.map(r => (
                           <option key={r} value={r} style={DARK_OPTION}>{r}</option>
                         ))}
                       </select>
+                      <button
+                        onClick={addRankingAssignment}
+                        disabled={!addingRankPlayer || rankingsIncompatible}
+                        className="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg transition-colors disabled:opacity-30"
+                        style={{ background: 'rgba(124,58,237,0.25)', color: '#a78bfa', border: '1px solid rgba(124,58,237,0.3)' }}
+                      >
+                        Add
+                      </button>
                     </div>
-                    <button
-                      onClick={addRankingAssignment}
-                      disabled={!addingRankPlayer || rankingsIncompatible}
-                      className="self-end text-[11px] font-bold px-2.5 py-1 rounded-lg transition-colors disabled:opacity-30"
-                      style={{ background: 'rgba(124,58,237,0.25)', color: '#a78bfa', border: '1px solid rgba(124,58,237,0.3)' }}
-                    >
-                      Add
-                    </button>
                   </div>
                 </div>
               </motion.div>
