@@ -94,6 +94,20 @@ export default function Room() {
     return () => window.removeEventListener('resize', update);
   }, []);
 
+  // Track the actual rendered height of the betting bar so the floating
+  // chat/soundboard/reaction buttons always sit above it.
+  const bettingBarRef = useRef<HTMLDivElement>(null);
+  const [bettingBarHeight, setBettingBarHeight] = useState(56);
+  useEffect(() => {
+    const el = bettingBarRef.current;
+    if (!el) return;
+    const sync = () => setBettingBarHeight(el.offsetHeight);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   // Table Settings modal
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [settingsBB, setSettingsBB] = useState(10);
@@ -904,12 +918,12 @@ export default function Room() {
           </ScaledView>
 
           {/* Bottom betting bar — outside ScaledView, always full physical column width */}
-          <div style={{ zoom: uiScale }}>
+          <div ref={bettingBarRef} style={{ zoom: uiScale }}>
             <BettingControls />
           </div>
 
           {/* Chat icon + Soundboard + Reactions — outside ScaledView, absolute within column */}
-          <div className="absolute right-3 z-40 flex flex-col items-end gap-1.5" style={{ bottom: Math.round(50 * uiScale), zoom: uiScale }}>
+          <div className="absolute right-3 z-40 flex flex-col items-end gap-1.5" style={{ bottom: Math.round(bettingBarHeight * uiScale) + 8, zoom: uiScale }}>
             {/* Chat — icon-only button above soundboard */}
             <button
               onClick={() => setChatOpen(v => !v)}
