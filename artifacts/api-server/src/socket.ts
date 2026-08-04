@@ -316,7 +316,11 @@ export function setupSocketIO(httpServer: http.Server): Server {
   function scheduleBotAction(room: Room, botPlayerId: string) {
     const code = room.code;
     const expectedSeat = room.gameState!.currentPlayerSeatIndex;
-    const delay = 700 + Math.random() * 1200; // 0.7–1.9 s
+    const bot0 = room.players.find(p => p.id === botPlayerId && p.isBot);
+    // Decide up front so "thinking time" reflects how tough the decision is,
+    // not a flat random window — the actual action executes after that delay.
+    const decision = bot0 ? decideBotAction(room, bot0) : null;
+    const delay = decision ? decision.thinkMs : 700 + Math.random() * 1200;
 
     setTimeout(() => {
       const r = getRoom(code);
@@ -327,7 +331,7 @@ export function setupSocketIO(httpServer: http.Server): Server {
       const bot = r.players.find(p => p.id === botPlayerId && p.isBot);
       if (!bot || bot.folded || bot.allIn) return;
 
-      const { action, amount } = decideBotAction(r, bot);
+      const { action, amount } = decision ?? decideBotAction(r, bot);
       const toCallBefore = r.gameState.currentBet - bot.currentBet;
 
       let result = processAction(r, botPlayerId, action, amount);
