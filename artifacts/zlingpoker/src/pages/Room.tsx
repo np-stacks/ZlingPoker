@@ -10,7 +10,7 @@ import { CheatMenu } from '@/components/poker/CheatMenu';
 import { ReactionPanel } from '@/components/poker/ReactionPanel';
 import { SoundBoard } from '@/components/poker/SoundBoard';
 import { ThemePanel } from '@/components/poker/ThemePanel';
-import { MessageSquare, Menu, User, HelpCircle, UserX, Shield, LogOut, Volume2, Share2, Copy, Check, Settings, SmilePlus, Music2, DollarSign, Palette, Download } from 'lucide-react';
+import { MessageSquare, Menu, User, HelpCircle, UserX, Shield, LogOut, Volume2, Share2, Copy, Check, Settings, SmilePlus, Music2, DollarSign, Palette, Download, CheckCircle, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AnimatePresence, motion } from 'framer-motion';
 import { playBuiltInSound } from '@/lib/audio';
@@ -78,6 +78,8 @@ export default function Room() {
   const [exportingLog, setExportingLog] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{ type: 'kick' | 'transfer'; playerId: string; playerName: string } | null>(null);
   const [balanceEdit, setBalanceEdit] = useState<{ playerId: string; value: string } | null>(null);
+  // Seat request approval — when startingChips===0 the host must enter a chip amount
+  const [seatApproval, setSeatApproval] = useState<{ playerId: string; playerName: string; seatIndex: number; chipsInput: string } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -86,7 +88,7 @@ export default function Room() {
   const [uiScale, setUiScale] = useState(1);
   useEffect(() => {
     const update = () =>
-      setUiScale(Math.max(1, Math.min(window.innerWidth / 1469, window.innerHeight / 673, 3)));
+      setUiScale(Math.max(1, Math.min(window.innerWidth / 1200, window.innerHeight / 620, 3)));
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
@@ -333,6 +335,16 @@ export default function Room() {
     setMenuOpen(false);
   };
 
+  const handleApproveSeat = (playerId: string, chips?: number) => {
+    socket?.emit('approve-seat-request', { playerId, chips });
+    setSeatApproval(null);
+  };
+
+  const handleDenySeat = (playerId: string) => {
+    socket?.emit('deny-seat-request', { playerId });
+    setSeatApproval(null);
+  };
+
   const handleStandUp = () => {
     socket?.emit('choose-seat', { seatIndex: -1 });
     setMenuOpen(false);
@@ -476,6 +488,106 @@ export default function Room() {
         )}
       </AnimatePresence>
 
+      {/* ── Host: seat request notification panel ── */}
+      {isHost && (() => {
+        const pendingRequests = roomState.players.filter(p => p.seatRequest != null);
+        if (pendingRequests.length === 0) return null;
+        return (
+          <div className="fixed top-10 left-1/2 -translate-x-1/2 z-40 flex flex-col gap-1.5 pointer-events-none" style={{ zoom: uiScale }}>
+            {pendingRequests.map(p => {
+              const isApproving = seatApproval?.playerId === p.id;
+              const needsChips = (roomState.startingChips === 0);
+              return (
+                <motion.div
+                  key={p.id}
+                  initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                  transition={{ duration: 0.18 }}
+                  className="pointer-events-auto flex items-center gap-2 px-3 py-2 rounded-xl border shadow-xl"
+                  style={{
+                    background: 'var(--ui-panel-modal)',
+                    borderColor: 'rgba(251,191,36,0.35)',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+                    backdropFilter: 'blur(12px)',
+                  }}
+                >
+                  <span className="text-sm">🪑</span>
+                  <span className="text-[12px] font-bold" style={{ color: 'var(--ui-text)' }}>
+                    <span style={{ color: 'rgba(251,191,36,0.9)' }}>{p.name}</span>
+                    <span style={{ color: 'var(--ui-text-dim)' }}> wants seat {(p.seatRequest!.seatIndex) + 1}</span>
+                  </span>
+
+                  {/* When startingChips is 0 and we're approving, show inline chips input */}
+                  {isApproving && needsChips ? (
+                    <div className="flex items-center gap-1.5 ml-1">
+                      <span className="text-[10px] font-bold" style={{ color: 'var(--ui-text-dim)' }}>Chips:</span>
+                      <input
+                        autoFocus
+                        type="number"
+                        min={1}
+                        placeholder="0"
+                        value={seatApproval.chipsInput}
+                        onChange={e => setSeatApproval(prev => prev ? { ...prev, chipsInput: e.target.value } : null)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            const chips = parseInt(seatApproval.chipsInput, 10);
+                            if (!isNaN(chips) && chips > 0) handleApproveSeat(p.id, chips);
+                          }
+                          if (e.key === 'Escape') setSeatApproval(null);
+                        }}
+                        className="w-20 rounded-lg text-center text-sm font-bold px-2 py-1 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        style={{ background: 'var(--ui-surface-md)', border: '1px solid rgba(34,197,94,0.5)', color: 'var(--ui-text)' }}
+                      />
+                      <button
+                        onClick={() => {
+                          const chips = parseInt(seatApproval.chipsInput, 10);
+                          if (!isNaN(chips) && chips > 0) handleApproveSeat(p.id, chips);
+                        }}
+                        className="h-6 px-2 rounded-lg text-[11px] font-bold flex items-center gap-1"
+                        style={{ background: 'rgba(34,197,94,0.2)', color: 'rgba(34,197,94,0.9)' }}
+                      >
+                        <CheckCircle className="w-3 h-3" /> OK
+                      </button>
+                      <button
+                        onClick={() => setSeatApproval(null)}
+                        className="h-6 px-2 rounded-lg text-[11px] font-bold hover:bg-white/8"
+                        style={{ color: 'var(--ui-text-faint)' }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1 ml-1">
+                      <button
+                        onClick={() => {
+                          if (needsChips) {
+                            setSeatApproval({ playerId: p.id, playerName: p.name, seatIndex: p.seatRequest!.seatIndex, chipsInput: '' });
+                          } else {
+                            handleApproveSeat(p.id);
+                          }
+                        }}
+                        className="h-6 px-2 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all hover:brightness-110"
+                        style={{ background: 'rgba(34,197,94,0.2)', color: 'rgba(34,197,94,0.9)' }}
+                      >
+                        <CheckCircle className="w-3 h-3" /> Allow
+                      </button>
+                      <button
+                        onClick={() => handleDenySeat(p.id)}
+                        className="h-6 px-2 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all hover:brightness-110"
+                        style={{ background: 'rgba(239,68,68,0.15)', color: 'rgba(239,68,68,0.8)' }}
+                      >
+                        <XCircle className="w-3 h-3" /> Deny
+                      </button>
+                    </div>
+                  )}
+                </motion.div>
+              );
+            })}
+          </div>
+        );
+      })()}
+
       {/* ── Top header bar ── */}
       <div className="relative shrink-0 h-8 sm:h-10 flex items-center px-2 sm:px-3 gap-1 sm:gap-2 border-b border-white/10 z-30 overflow-visible" style={{ background: 'var(--ui-panel-bg)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', zoom: uiScale }}>
 
@@ -575,18 +687,18 @@ export default function Room() {
           {/* Theme */}
           <button
             onClick={() => setThemePanelOpen(true)}
-            className="flex items-center justify-center h-6 w-6 sm:h-7 sm:w-7 rounded border transition-colors"
+            className="flex items-center justify-center h-7 w-7 sm:h-8 sm:w-8 rounded border transition-colors"
             style={{ background: 'var(--ui-btn-ghost-bg)', borderColor: 'var(--ui-btn-ghost-border)', color: 'var(--ui-text-icon)' }}
             title="Themes"
           >
-            <Palette className="w-[15px] h-[15px]" />
+            <Palette className="w-[16px] h-[16px]" />
           </button>
 
           {/* Menu */}
           <div className="relative" ref={menuRef}>
             <button
               onClick={() => { setMenuOpen(v => !v); setChangingName(false); }}
-              className="flex items-center justify-center h-6 w-6 sm:h-7 sm:w-7 rounded border transition-colors"
+              className="flex items-center justify-center h-7 w-7 sm:h-8 sm:w-8 rounded border transition-colors"
               style={
                 menuOpen
                   ? { background: 'rgba(0,212,255,0.12)', borderColor: 'rgba(0,212,255,0.3)', color: 'rgba(0,212,255,0.9)' }
@@ -952,7 +1064,7 @@ export default function Room() {
                     {[
                       { label: 'Sm Blind', value: settingsSB, set: setSettingsSB, min: 1 },
                       { label: 'Bg Blind', value: settingsBB, set: setSettingsBB, min: 2 },
-                      { label: 'Starting Balance', value: settingsChips, set: setSettingsChips, min: 100 },
+                      { label: 'Starting Balance', value: settingsChips, set: setSettingsChips, min: 0 },
                     ].map(({ label, value, set, min }) => (
                       <div key={label}>
                         <label className="block text-[9px] uppercase tracking-wide font-bold mb-1" style={{ color: 'var(--ui-text-faint)' }}>{label}</label>

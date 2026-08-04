@@ -32,6 +32,7 @@ export interface Player {
   muteSound: boolean;
   nameTagId: string;
   equippedItems: string[];
+  seatRequest: { seatIndex: number; timestamp: number } | null;
 }
 
 export interface GameState {
@@ -334,6 +335,14 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       setTimeout(() => {
         setFloatingReactions(prev => prev.filter(r => r.id !== id));
       }, 2000);
+    });
+
+    newSocket.on('seat-request-approved', () => {
+      toast({ title: 'Seat approved!', description: 'The host approved your seat request.' });
+    });
+
+    newSocket.on('seat-request-denied', () => {
+      toast({ title: 'Seat request denied', description: 'The host did not approve your seat request.', variant: 'destructive' });
     });
 
     newSocket.on('kicked', () => {

@@ -653,8 +653,23 @@ export function setupSocketIO(httpServer: http.Server): Server {
       const taken = seatIndex >= 0 && room.players.find((p) => p.seatIndex === seatIndex && p.id !== socket.id);
       if (taken) return void socket.emit('error', { message: 'Seat already taken' });
 
+      // ── Pending seat request: non-host spectators in multiplayer rooms ──
+      // Instead of seating immediately, store a request for the host to approve.
+      if (!room.isBotTable && !player.isHost && player.seatIndex < 0 && seatIndex >= 0) {
+        player.seatRequest = { seatIndex, timestamp: Date.now() };
+        logger.info({ socketId: socket.id, name: player.name, roomCode: room.code, seatIndex }, 'Player requested seat');
+        systemMessage(room, `${player.name} is requesting seat ${seatIndex + 1}`);
+        broadcastRoomState(room);
+        return;
+      }
+
+      // ── Immediate seating: host, bot tables, or standing up ──
       const wasSeated = player.seatIndex >= 0;
       const nowSeating = seatIndex >= 0;
+
+      // Clear any pending request when standing up
+      if (!nowSeating) player.seatRequest = undefined;
+
       player.seatIndex = seatIndex;
 
       if (nowSeating && player.chips <= 0) {
@@ -688,6 +703,85 @@ export function setupSocketIO(httpServer: http.Server): Server {
       }
 
       broadcastRoomState(room);
+    });
+
+    // ── Approve a pending seat request ────────────────────────────────────
+    socket.on('approve-seat-request', (data: { playerId: string; chips?: number }) => {
+      const room = getRoomByPlayerId(socket.id);
+      if (!room) return void socket.emit('error', { message: 'Not in a room' });
+      if (room.hostId !== socket.id) return void socket.emit('error', { message: 'Only the host can approve seat requests' });
+
+      const target = getPlayer(room, data.playerId);
+      if (!target) return void socket.emit('error', { message: 'Player not found' });
+      if (!target.seatRequest) return void socket.emit('error', { message: 'No pending seat request from this player' });
+
+      const { seatIndex } = target.seatRequest;
+
+      // Make sure the seat is still free
+      const taken = room.players.find(p => p.seatIndex === seatIndex && p.id !== target.id);
+      if (taken) {
+        target.seatRequest = undefined;
+        broadcastRoomState(room);
+        return void socket.emit('error', { message: 'That seat was just taken by someone else' });
+      }
+
+      // Assign chips
+      if (room.startingChips === 0) {
+        // Host must provide chips when starting balance is 0
+        const chips = typeof data.chips === 'number' ? data.chips : 0;
+        if (chips <= 0) {
+          return void socket.emit('error', { message: 'Starting balance is 0 — you must assign chips (> 0) when approving' });
+        }
+        target.chips = chips;
+        ensurePlayerStats(room, target);
+        room.playerStats[target.deviceId].totalBuyIn += chips;
+        addRoomLog(room, { type: 'rebuy', playerName: target.name, details: `+$${chips.toLocaleString()}`, chipsAfter: target.chips });
+      } else if (target.chips <= 0) {
+        if (room.allowRebuy === false) {
+          target.seatRequest = undefined;
+          broadcastRoomState(room);
+          return void socket.emit('error', { message: 'Re-buying is disabled — give this player chips manually first' });
+        }
+        target.chips = room.startingChips;
+        ensurePlayerStats(room, target);
+        room.playerStats[target.deviceId].totalBuyIn += room.startingChips;
+        addRoomLog(room, { type: 'rebuy', playerName: target.name, details: `+$${room.startingChips.toLocaleString()}`, chipsAfter: target.chips });
+      }
+
+      target.seatIndex = seatIndex;
+      target.seatRequest = undefined;
+
+      const handActive = room.gameState && room.gameState.phase !== 'showdown';
+      if (handActive) {
+        target.folded = true;
+        target.hasActed = true;
+      }
+
+      ensurePlayerStats(room, target);
+      logger.info({ socketId: target.id, name: target.name, roomCode: room.code, seatIndex }, 'Seat request approved by host');
+      systemMessage(room, `${target.name} sat at seat ${seatIndex + 1}${handActive ? ' (joining next hand)' : ''}`);
+      addRoomLog(room, { type: 'sit', playerName: target.name, details: `Seat ${seatIndex + 1} (approved)`, chipsAfter: target.chips });
+
+      broadcastRoomState(room);
+      io.to(target.id).emit('seat-request-approved');
+    });
+
+    // ── Deny a pending seat request ───────────────────────────────────────
+    socket.on('deny-seat-request', (data: { playerId: string }) => {
+      const room = getRoomByPlayerId(socket.id);
+      if (!room) return void socket.emit('error', { message: 'Not in a room' });
+      if (room.hostId !== socket.id) return void socket.emit('error', { message: 'Only the host can deny seat requests' });
+
+      const target = getPlayer(room, data.playerId);
+      if (!target) return void socket.emit('error', { message: 'Player not found' });
+
+      target.seatRequest = undefined;
+      logger.info({ socketId: target.id, name: target.name, roomCode: room.code }, 'Seat request denied by host');
+      systemMessage(room, `${target.name}'s seat request was denied`);
+      addRoomLog(room, { type: 'seat_denied', playerName: target.name });
+
+      broadcastRoomState(room);
+      io.to(target.id).emit('seat-request-denied');
     });
 
     socket.on('kick-player', (data: { playerId: string }) => {
@@ -754,7 +848,7 @@ export function setupSocketIO(httpServer: http.Server): Server {
         room.smallBlind = data.smallBlind;
         changes.push(`Small Blind → $${data.smallBlind}`);
       }
-      if (data.startingChips !== undefined && data.startingChips >= 100 && data.startingChips !== room.startingChips) {
+      if (data.startingChips !== undefined && data.startingChips >= 0 && data.startingChips !== room.startingChips) {
         room.startingChips = data.startingChips;
         changes.push(`Starting Balance → ${data.startingChips}`);
       }

@@ -169,7 +169,9 @@ export function PlayerSeat({
       }
       return '';
     }
-    if (player.holeCards.length === 0 || isFolded) return '';
+    if (player.holeCards.length === 0) return '';
+    // Folded players only show a hand name if they've explicitly revealed their cards
+    if (isFolded && !player.showCards) return '';
     if (gameState.phase === 'showdown') {
       if (isMe || player.showCards) {
         return evaluateHandName(player.holeCards, gameState.communityCards);
@@ -184,7 +186,41 @@ export function PlayerSeat({
 
   const notices = player ? (actionNotices[player.seatIndex] ?? []) : [];
 
+  // Check if any player has a pending seat request for this seat
+  const requestingPlayer = roomState?.players.find(p => p.seatRequest?.seatIndex === seatIndex) ?? null;
+  const iAmRequesting = requestingPlayer?.id === myPlayerId;
+
   if (!player) {
+    // Show pending request state if someone is requesting this seat
+    if (requestingPlayer) {
+      return (
+        <div className="flex flex-col items-center justify-center w-9 h-9 gap-0.5">
+          <div
+            className="w-8 h-8 rounded-full border-2 border-dashed flex flex-col items-center justify-center leading-none gap-0"
+            style={{
+              borderColor: iAmRequesting ? 'rgba(251,191,36,0.7)' : 'rgba(255,255,255,0.2)',
+              background: iAmRequesting ? 'rgba(251,191,36,0.08)' : 'rgba(255,255,255,0.04)',
+            }}
+            title={iAmRequesting ? 'Awaiting host approval…' : `${requestingPlayer.name} is requesting this seat`}
+          >
+            {iAmRequesting ? (
+              <>
+                <span className="text-[6px] font-black" style={{ color: 'rgba(251,191,36,0.9)' }}>WAIT</span>
+                <span className="text-[5px] opacity-70" style={{ color: 'rgba(251,191,36,0.7)' }}>ING</span>
+              </>
+            ) : (
+              <>
+                <span className="text-[5.5px] font-black truncate max-w-[26px] px-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                  {requestingPlayer.name.slice(0, 4)}
+                </span>
+                <span className="text-[4.5px] opacity-60" style={{ color: 'rgba(255,255,255,0.25)' }}>REQ</span>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex items-center justify-center w-9 h-9">
         {canSit ? (

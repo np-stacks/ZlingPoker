@@ -195,7 +195,7 @@ export function BettingControls() {
     }
   }, [gameState?.currentPlayerSeatIndex]);
 
-  const emptyBar = <div className="relative shrink-0 z-50 h-12 border-t border-white/5" style={{ background: 'var(--ui-bottom-bar)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }} />;
+  const emptyBar = <div className="relative shrink-0 z-50 h-14 border-t border-white/5" style={{ background: 'var(--ui-bottom-bar)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }} />;
 
   if (!roomState || !gameState || !me || !isSeated) return emptyBar;
 
@@ -344,7 +344,7 @@ export function BettingControls() {
         </AnimatePresence>
 
         {/* Bottom action bar */}
-        <div className="relative h-12 flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-4 border-t border-white/8 flex-wrap">
+        <div className="relative h-14 flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-4 border-t border-white/8 flex-wrap">
 
           {/* Pause button — host only, visible while game is playing */}
           {isHost && isPlaying && (
@@ -390,13 +390,13 @@ export function BettingControls() {
                   <span className="text-[13px] text-yellow-400/80 shrink-0">Check is free — fold anyway?</span>
                   <button
                     onClick={() => { playClickSound(); setFoldWarning(false); handleAction('fold'); }}
-                    className="h-8 px-4 rounded-lg text-[12px] font-bold border border-red-500/50 text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-colors shrink-0"
+                    className="h-9 px-4 rounded-lg text-[13px] font-bold border border-red-500/50 text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-colors shrink-0"
                   >
                     Yes, Fold
                   </button>
                   <button
                     onClick={() => { playClickSound(); setFoldWarning(false); }}
-                    className="h-8 px-4 rounded-lg text-[12px] font-bold border border-white/15 text-white/50 hover:text-white/80 transition-colors shrink-0"
+                    className="h-9 px-4 rounded-lg text-[13px] font-bold border border-white/15 text-white/50 hover:text-white/80 transition-colors shrink-0"
                   >
                     Cancel
                   </button>
@@ -404,7 +404,7 @@ export function BettingControls() {
               ) : (
                 <button
                   onClick={() => { playClickSound(); if (canCheck) { setFoldWarning(true); } else { handleAction('fold'); } }}
-                  className="h-8 px-4 rounded-lg text-[12px] font-bold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
+                  className="h-9 px-4 rounded-lg text-[13px] font-bold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
                 >
                   Fold
                 </button>
@@ -412,7 +412,7 @@ export function BettingControls() {
 
               <button
                 onClick={() => { playClickSound(); handleAction(canCheck ? 'check' : 'call'); }}
-                className="h-8 px-4 sm:px-5 rounded-lg text-[12px] font-bold transition-colors shrink-0"
+                className="h-9 px-5 sm:px-6 rounded-lg text-[13px] font-bold transition-colors shrink-0"
                 style={{ background: 'linear-gradient(135deg,#00d4ff,#0ea5e9)', color: '#000' }}
               >
                 {canCheck ? 'Check' : `Call $${amountToCall.toLocaleString()}`}
@@ -428,7 +428,7 @@ export function BettingControls() {
                       setRaiseOpen(true);
                     }
                   }}
-                  className="h-8 px-4 rounded-lg text-[12px] font-bold transition-colors border shrink-0"
+                  className="h-9 px-4 rounded-lg text-[13px] font-bold transition-colors border shrink-0"
                   style={{
                     background: raiseOpen ? 'linear-gradient(135deg,#7c3aed,#6d28d9)' : 'var(--ui-raise-bg)',
                     borderColor: 'var(--ui-raise-border)',
@@ -442,14 +442,14 @@ export function BettingControls() {
               {raiseOpen && (
                 <button
                   onClick={() => { playClickSound(); setRaiseOpen(false); }}
-                  className="h-8 w-8 flex items-center justify-center rounded text-white/30 hover:text-white/60 text-[12px] shrink-0"
+                  className="h-9 w-9 flex items-center justify-center rounded text-white/30 hover:text-white/60 text-[13px] shrink-0"
                 >
                   ✕
                 </button>
               )}
 
               <span
-                className="ml-1 text-[13px] font-mono font-bold shrink-0 tabular-nums"
+                className="ml-1 text-[14px] font-mono font-bold shrink-0 tabular-nums"
                 style={{ color: timerColor }}
               >
                 {Math.ceil(timeLeft)}s

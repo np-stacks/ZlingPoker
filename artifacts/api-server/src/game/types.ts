@@ -41,6 +41,8 @@ export interface Player {
   muteSound?: boolean;
   /** Cosmetic name tag shape/pattern ID */
   nameTagId?: string;
+  /** Pending seat request — player is waiting for host approval */
+  seatRequest?: { seatIndex: number; timestamp: number };
 }
 
 export interface SidePot {
@@ -139,7 +141,8 @@ export interface RoomLogEntry {
     | 'name_change' | 'chip_adjust' | 'kick' | 'rebuy'
     | 'out_of_chips' | 'afk' | 'back'
     | 'game_start' | 'game_pause'
-    | 'host_transfer' | 'disconnect' | 'reconnect';
+    | 'host_transfer' | 'disconnect' | 'reconnect'
+    | 'seat_denied';
   playerName: string;
   details?: string;
   chipsAfter?: number;

@@ -159,7 +159,7 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
     <div className="relative" ref={panelRef}>
       <button
         onClick={() => { setOpen(v => !v); setUploadError(''); setEditingId(null); }}
-        className="w-8 h-8 flex items-center justify-center rounded-lg border transition-all"
+        className="w-10 h-10 flex items-center justify-center rounded-lg border transition-all"
         style={
           spamBlocked
             ? { background: 'rgba(251,146,60,0.2)', borderColor: 'rgba(251,146,60,0.5)', color: '#fb923c' }
@@ -169,7 +169,7 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
         }
         title={spamBlocked ? 'Slow down…' : 'Soundboard'}
       >
-        <Music2 className="w-4 h-4" />
+        <Music2 className="w-5 h-5" />
       </button>
 
       <AnimatePresence>
@@ -179,7 +179,7 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.92, y: 8 }}
             transition={{ duration: 0.15 }}
-            className="absolute bottom-10 right-0 z-50 rounded-xl border shadow-2xl overflow-hidden"
+            className="absolute bottom-full mb-1 right-0 z-50 rounded-xl border shadow-2xl overflow-hidden"
             style={{
               width: 280,
               background: 'var(--ui-panel-modal)',

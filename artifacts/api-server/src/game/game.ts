@@ -529,6 +529,7 @@ export function getPublicRoomState(room: Room, forPlayerId?: string) {
       muteSound: p.muteSound ?? false,
       nameTagId: p.nameTagId ?? 'none',
       equippedItems: [],
+      seatRequest: p.seatRequest ?? null,
       // Reveal cards if it's the requesting player, or showCards is set at showdown
       holeCards: (p.id === forPlayerId || (room.gameState?.phase === 'showdown' && p.showCards))
         ? p.holeCards
