@@ -108,7 +108,7 @@ const EMOJI_LIST = [
 let _k = 0;
 const mk = () => String(_k++);
 
-function parseInline(text: string, myName?: string, knownNames?: string[]): React.ReactNode[] {
+function parseInline(text: string, myName?: string, knownNames?: string[], isOwnMessage?: boolean): React.ReactNode[] {
   const result: React.ReactNode[] = [];
   let i = 0;
   let buf = '';
@@ -137,7 +137,7 @@ function parseInline(text: string, myName?: string, knownNames?: string[]): Reac
       const end = text.indexOf('**', i + 2);
       if (end >= i + 2) {
         flush();
-        result.push(<strong key={mk()}>{parseInline(text.slice(i + 2, end), myName, knownNames)}</strong>);
+        result.push(<strong key={mk()}>{parseInline(text.slice(i + 2, end), myName, knownNames, isOwnMessage)}</strong>);
         i = end + 2;
         continue;
       }
@@ -147,7 +147,7 @@ function parseInline(text: string, myName?: string, knownNames?: string[]): Reac
       const end = text.indexOf('*', i + 1);
       if (end > i && text[end + 1] !== '*') {
         flush();
-        result.push(<em key={mk()}>{parseInline(text.slice(i + 1, end), myName, knownNames)}</em>);
+        result.push(<em key={mk()}>{parseInline(text.slice(i + 1, end), myName, knownNames, isOwnMessage)}</em>);
         i = end + 1;
         continue;
       }
@@ -159,7 +159,7 @@ function parseInline(text: string, myName?: string, knownNames?: string[]): Reac
         flush();
         result.push(
           <span key={mk()} style={{ textDecoration: 'underline' }}>
-            {parseInline(text.slice(i + 2, end), myName, knownNames)}
+            {parseInline(text.slice(i + 2, end), myName, knownNames, isOwnMessage)}
           </span>
         );
         i = end + 2;
@@ -173,7 +173,7 @@ function parseInline(text: string, myName?: string, knownNames?: string[]): Reac
         flush();
         result.push(
           <span key={mk()} style={{ textDecoration: 'line-through', opacity: 0.7 }}>
-            {parseInline(text.slice(i + 2, end), myName, knownNames)}
+            {parseInline(text.slice(i + 2, end), myName, knownNames, isOwnMessage)}
           </span>
         );
         i = end + 2;
@@ -190,7 +190,7 @@ function parseInline(text: string, myName?: string, knownNames?: string[]): Reac
           flush();
           result.push(
             <span key={mk()} style={{ color: `#${hex}` }}>
-              {parseInline(colorMatch[1], myName, knownNames)}
+              {parseInline(colorMatch[1], myName, knownNames, isOwnMessage)}
             </span>
           );
           i += 1 + colorMatch[1].length + 1 + colorMatch[2].length;
@@ -222,12 +222,19 @@ function parseInline(text: string, myName?: string, knownNames?: string[]): Reac
       if (name) {
         const isMe = myName && name.toLowerCase() === myName.toLowerCase();
         flush();
+        // Inside the sender's own blue bubble, mentions must use dark contrasting
+        // colours so they don't vanish against the cyan/blue gradient background.
+        const mentionStyle: React.CSSProperties = isOwnMessage
+          ? isMe
+            ? { color: '#7a4f00', background: 'rgba(255,215,0,0.55)', border: '1px solid rgba(180,120,0,0.7)' }
+            : { color: 'rgba(0,0,40,0.88)', background: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.65)' }
+          : isMe
+            ? { color: '#ffd700', background: 'var(--ui-surface-md)', border: '1px solid rgba(255,215,0,0.55)' }
+            : { color: 'var(--ui-accent-text)', background: 'var(--ui-surface-md)', border: '1px solid var(--ui-border)' };
         result.push(
           <span key={mk()} style={{
-            color: isMe ? '#ffd700' : 'var(--ui-accent-text)',
+            ...mentionStyle,
             fontWeight: 'bold',
-            background: 'var(--ui-surface-md)',
-            border: isMe ? '1px solid rgba(255,215,0,0.55)' : '1px solid var(--ui-border)',
             borderRadius: 4,
             padding: '0 3px',
             display: 'inline-block',
@@ -245,7 +252,7 @@ function parseInline(text: string, myName?: string, knownNames?: string[]): Reac
   return result;
 }
 
-function parseMarkdown(text: string, myName?: string, knownNames?: string[]): React.ReactNode {
+function parseMarkdown(text: string, myName?: string, knownNames?: string[], isOwnMessage?: boolean): React.ReactNode {
   const lines = text.split('\n');
   const blocks: React.ReactNode[] = [];
   let i = 0;
@@ -304,7 +311,7 @@ function parseMarkdown(text: string, myName?: string, knownNames?: string[]): Re
       blocks.push(
         <div key={mk()} style={{ display: 'flex', gap: 4, paddingLeft: (indent + 1) * 14 }}>
           <span style={{ color: 'rgba(0,0,0,0.4)', flexShrink: 0, marginTop: 1 }}>•</span>
-          <span>{parseInline(bulletMatch[2], myName, knownNames)}</span>
+          <span>{parseInline(bulletMatch[2], myName, knownNames, isOwnMessage)}</span>
         </div>
       );
       i++;
@@ -318,7 +325,7 @@ function parseMarkdown(text: string, myName?: string, knownNames?: string[]): Re
           borderLeft: '3px solid rgba(0,0,0,0.25)', paddingLeft: 8,
           color: 'rgba(0,0,0,0.55)', fontStyle: 'italic', margin: '1px 0',
         }}>
-          {parseInline(trimmed.slice(2), myName, knownNames)}
+          {parseInline(trimmed.slice(2), myName, knownNames, isOwnMessage)}
         </div>
       );
       i++;
@@ -333,7 +340,7 @@ function parseMarkdown(text: string, myName?: string, knownNames?: string[]): Re
     }
 
     // Regular paragraph
-    blocks.push(<div key={mk()} style={{ wordBreak: 'break-word' }}>{parseInline(line, myName, knownNames)}</div>);
+    blocks.push(<div key={mk()} style={{ wordBreak: 'break-word' }}>{parseInline(line, myName, knownNames, isOwnMessage)}</div>);
     i++;
   }
 
@@ -934,7 +941,7 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
                       : { background: 'var(--ui-surface-md)', color: 'var(--ui-text)', border: '1px solid var(--ui-border-dim)' }
                 }
               >
-                {parseMarkdown(msg.text, playerName ?? undefined, seatedPlayers.map(p => p.name))}
+                {parseMarkdown(msg.text, playerName ?? undefined, seatedPlayers.map(p => p.name), isMe)}
               </div>
             </div>
           );

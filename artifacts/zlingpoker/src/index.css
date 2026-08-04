@@ -180,6 +180,19 @@
   --ui-slider-track: rgba(255,255,255,0.10);      /* slider empty-track fill */
   --ui-btn-ghost-bg: rgba(255,255,255,0.06);      /* ghost/utility button bg */
   --ui-btn-ghost-border: rgba(255,255,255,0.12);  /* ghost/utility button border */
+
+  /* ── Action/win notice pills ─────────────────────────────────────────────
+     Opaque approximation of the blended color the old transparent values
+     produced over the dark background (~rgb(8,9,15)).                       */
+  --notice-bg:              rgba(16, 18, 34, 0.92);
+  --notice-border:          rgba(255,255,255,0.22);
+  --notice-text:            rgba(255,255,255,0.92);
+  --notice-win-bg:          rgba(52, 42, 6, 0.92);
+  --notice-win-border:      rgba(250,204,21,0.55);
+  --notice-win-text:        #fbbf24;
+  --notice-sidewin-bg:      rgba(40, 14, 64, 0.92);
+  --notice-sidewin-border:  rgba(168,85,247,0.55);
+  --notice-sidewin-text:    #c084fc;
 }
 
 /* ── Light mode overrides ────────────────────────────────────────────────── */
@@ -244,6 +257,19 @@ html.zp-light {
   --ui-slider-track: rgba(0,0,0,0.12);
   --ui-btn-ghost-bg: rgba(0,0,0,0.06);
   --ui-btn-ghost-border: rgba(0,0,0,0.14);
+
+  /* ── Action/win notice pills (light mode) ────────────────────────────────
+     Opaque approximation of the blended color the old transparent values
+     produced over the light background (~rgb(230,234,242)).                 */
+  --notice-bg:              rgba(225, 228, 244, 0.95);
+  --notice-border:          rgba(0,0,0,0.22);
+  --notice-text:            rgba(10,15,40,0.88);
+  --notice-win-bg:          rgba(255, 246, 185, 0.95);
+  --notice-win-border:      rgba(160,118,0,0.50);
+  --notice-win-text:        #7c5a00;
+  --notice-sidewin-bg:      rgba(234, 210, 255, 0.95);
+  --notice-sidewin-border:  rgba(120,50,200,0.50);
+  --notice-sidewin-text:    #6b21a8;
 }
 
 /* ── Light-mode Tailwind white/black opacity overrides ──────────────────── */

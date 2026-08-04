@@ -409,8 +409,9 @@ export function calculateHandResult(room: Room): HandResult {
     const best = evaluated[0].hand;
     const winners = evaluated.filter((e) => compareHandsPublic(e.hand, best) === 0);
 
-    const share = Math.floor(sp.amount / winners.length);
-    const remainder = sp.amount % winners.length;
+    const potAmount = Math.round(sp.amount);
+    const share = Math.floor(potAmount / winners.length);
+    const remainder = potAmount % winners.length;
 
     const winnerInfos: WinnerInfo[] = winners.map((w, i) => ({
       playerId: w.player.id,
@@ -421,10 +422,10 @@ export function calculateHandResult(room: Room): HandResult {
       showCards: w.player.showCards,
     }));
 
-    // Award chips
+    // Award chips — use Math.round to prevent sub-chip float drift from accumulating
     for (const info of winnerInfos) {
       const p = room.players.find((x) => x.id === info.playerId);
-      if (p) p.chips += info.amount;
+      if (p) p.chips = Math.round(p.chips + info.amount);
     }
 
     sidePotResults.push({ winners: winnerInfos, amount: sp.amount });
@@ -440,9 +441,12 @@ export function calculateHandResult(room: Room): HandResult {
 }
 
 function buildSidePots(players: Player[]): SidePot[] {
+  // Round all bet amounts to integers up-front to eliminate any floating-point
+  // drift that can accumulate through repeated chip arithmetic (e.g. 2.22e-16
+  // instead of 0). Everything downstream stays integer from this point on.
   const bets = players
     .filter((p) => p.totalBetThisHand > 0)
-    .map((p) => ({ id: p.id, bet: p.totalBetThisHand, folded: p.folded, allIn: p.allIn }));
+    .map((p) => ({ id: p.id, bet: Math.round(p.totalBetThisHand), folded: p.folded, allIn: p.allIn }));
 
   if (bets.length === 0) return [];
 
@@ -469,22 +473,24 @@ function buildSidePots(players: Player[]): SidePot[] {
       total += contrib;
       b.bet -= contrib;
     }
-    if (total > 0) {
-      pots.push({ amount: total, eligiblePlayerIds: eligible.map((b) => b.id) });
+    // Use >= 1 threshold so sub-chip floating-point dust never creates phantom pots.
+    if (total >= 1) {
+      pots.push({ amount: Math.round(total), eligiblePlayerIds: eligible.map((b) => b.id) });
     }
     prevLevel = level;
   }
 
   // Money remaining after all all-in levels — the "main body" contested by non-all-in players
   const remainingTotal = remaining.reduce((s, b) => s + b.bet, 0);
-  if (remainingTotal > 0) {
-    const eligible = remaining.filter((b) => !b.folded && b.bet > 0);
-    pots.push({ amount: remainingTotal, eligiblePlayerIds: eligible.map((b) => b.id) });
+  if (remainingTotal >= 1) {
+    const eligible = remaining.filter((b) => !b.folded && b.bet >= 1);
+    pots.push({ amount: Math.round(remainingTotal), eligiblePlayerIds: eligible.map((b) => b.id) });
   }
 
+  const fallbackTotal = bets.reduce((s, b) => s + b.bet, 0);
   return pots.length > 0
     ? pots
-    : [{ amount: bets.reduce((s, b) => s + b.bet, 0), eligiblePlayerIds: bets.filter((b) => !b.folded).map((b) => b.id) }];
+    : [{ amount: Math.round(fallbackTotal), eligiblePlayerIds: bets.filter((b) => !b.folded).map((b) => b.id) }];
 }
 
 export function getPublicRoomState(room: Room, forPlayerId?: string) {

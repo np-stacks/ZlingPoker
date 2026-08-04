@@ -286,10 +286,10 @@ export function PlayerSeat({
               className="px-2 py-0.5 rounded-full font-black uppercase tracking-wide whitespace-nowrap text-[11px]"
               style={
                 notice.type === 'win'
-                  ? { background: 'rgba(250,204,21,0.15)', border: '1px solid rgba(250,204,21,0.45)', color: '#fbbf24' }
+                  ? { background: 'var(--notice-win-bg)', border: '1px solid var(--notice-win-border)', color: 'var(--notice-win-text)' }
                   : notice.type === 'side-win'
-                  ? { background: 'rgba(168,85,247,0.15)', border: '1px solid rgba(168,85,247,0.45)', color: '#c084fc' }
-                  : { background: 'var(--ui-surface-md)', border: '1px solid var(--ui-border)', color: 'var(--ui-text)' }
+                  ? { background: 'var(--notice-sidewin-bg)', border: '1px solid var(--notice-sidewin-border)', color: 'var(--notice-sidewin-text)' }
+                  : { background: 'var(--notice-bg)', border: '1px solid var(--notice-border)', color: 'var(--notice-text)' }
               }
             >
               {notice.text}

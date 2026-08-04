@@ -763,7 +763,7 @@ export default function Room() {
                       <input
                         ref={nameInputRef}
                         value={nameInput}
-                        onChange={e => setNameInput(e.target.value)}
+                        onChange={e => setNameInput(e.target.value.replace(/[^a-zA-Z0-9 ~!#()[\]{}\/?:;,.=_\-+<>\u00A0-\u{10FFFF}]/gu, ''))}
                         onKeyDown={e => {
                           if (e.key === 'Enter') handleChangeName();
                           if (e.key === 'Escape') setChangingName(false);

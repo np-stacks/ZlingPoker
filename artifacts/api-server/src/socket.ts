@@ -180,9 +180,12 @@ export function setupSocketIO(httpServer: http.Server): Server {
           }
         }
 
-        // Unseat any player who has run out of chips
+        // Unseat any player who has run out of chips.
+        // Use < 1 (not <= 0) so sub-chip floating-point dust (e.g. 2.2e-16)
+        // doesn't let a busted player stay seated with ghost chips.
         for (const p of r2.players) {
-          if (p.seatIndex >= 0 && p.chips <= 0) {
+          if (p.seatIndex >= 0 && p.chips < 1) {
+            p.chips = 0; // normalise — wipe any ghost-chip dust
             if (!p.isBot) {
               logger.info({ name: p.name, roomCode: r2.code }, 'Player unseated — out of chips');
               systemMessage(r2, `${p.name} is out of chips and has left their seat`);
