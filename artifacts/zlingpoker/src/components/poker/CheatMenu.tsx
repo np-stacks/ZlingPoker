@@ -381,10 +381,18 @@ export function CheatMenu() {
 
   const gamePhase = roomState?.gameState?.phase;
 
-  // Re-peek when: panel opens, hand changes, communityMode switches, or game phase changes (flop/turn/river)
+  // Stable string that changes whenever any player's hole cards are dealt/changed.
+  // Used as a trigger so we re-peek once cards are actually in players' hands,
+  // not just when the hand number increments (which races ahead of dealing).
+  const holeCardFingerprint = (roomState?.players ?? [])
+    .map(p => `${p.id}:${(p.holeCards as any[] ?? []).length}`)
+    .join(',');
+
+  // Re-peek when: panel opens, hand changes, communityMode switches, game phase
+  // changes (flop/turn/river), or hole cards are actually dealt to players.
   useEffect(() => {
     if (phase === 'open') requestPeek();
-  }, [phase, handNumber, communityMode, gamePhase]);
+  }, [phase, handNumber, communityMode, gamePhase, holeCardFingerprint]);
 
   // Peek for "show other player cards" feature
   useEffect(() => {
