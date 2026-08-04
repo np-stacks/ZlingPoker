@@ -577,7 +577,7 @@ export type BackgroundId =
   | 'deep-crimson' | 'astral' | 'dark-sapphire' | 'shadow-grove'
   | 'cryptic' | 'void-matter'
   // Light
-  | 'pearl' | 'mist' | 'cream' | 'linen' | 'sky'
+  | 'pearl' | 'mist' | 'cream' | 'linen' | 'sky' | 'blush' | 'mint'
   // Vibrant
   | 'sunset' | 'tropical' | 'neon' | 'ocean' | 'rose' | 'electric'
   | 'galaxy' | 'inferno' | 'aurora-vib' | 'plasma'
@@ -885,6 +885,24 @@ export const BACKGROUND_OPTIONS: BgOption[] = [
     previewImage: 'radial-gradient(ellipse at 30% 20%, rgba(255,255,255,0.6) 0%, transparent 60%)',
     body: 'linear-gradient(180deg, #b8d8f8 0%, #d8ecfc 50%, #eef6ff 100%)',
     bodyImage: 'radial-gradient(ellipse at 30% 15%, rgba(255,255,255,0.5) 0%, transparent 55%)',
+  },
+  {
+    id: 'blush',
+    label: 'Blush',
+    tag: 'Light',
+    preview: 'linear-gradient(145deg, #fde8ee 0%, #f8d0de 45%, #fce4ec 100%)',
+    previewImage: 'radial-gradient(ellipse at 70% 20%, rgba(255,200,215,0.7) 0%, transparent 55%)',
+    body: 'linear-gradient(145deg, #fde8ee 0%, #f8d0de 45%, #fce4ec 100%)',
+    bodyImage: 'radial-gradient(ellipse at 70% 15%, rgba(255,190,210,0.45) 0%, transparent 52%), radial-gradient(ellipse at 20% 85%, rgba(255,210,225,0.35) 0%, transparent 45%)',
+  },
+  {
+    id: 'mint',
+    label: 'Mint',
+    tag: 'Light',
+    preview: '#e8f5f0',
+    previewImage: 'linear-gradient(145deg, #d4ede5 0%, #e8f5f0 50%, #d8f0ea 100%), repeating-linear-gradient(45deg, rgba(80,180,140,0.07) 0px, rgba(80,180,140,0.07) 1px, transparent 1px, transparent 14px)',
+    body: 'linear-gradient(145deg, #d4ede5 0%, #e8f5f0 50%, #d8f0ea 100%)',
+    bodyImage: 'repeating-linear-gradient(45deg, rgba(60,160,120,0.05) 0px, rgba(60,160,120,0.05) 1px, transparent 1px, transparent 22px), repeating-linear-gradient(-45deg, rgba(60,160,120,0.04) 0px, rgba(60,160,120,0.04) 1px, transparent 1px, transparent 22px)',
   },
 
   // Vibrant ────────────────────────────────────────────────────────────────────
