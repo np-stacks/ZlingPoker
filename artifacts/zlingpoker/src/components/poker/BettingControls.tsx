@@ -332,8 +332,8 @@ export function BettingControls() {
               </div>
 
               <div className="flex items-center justify-between text-[10px] text-white/35 font-mono mb-1.5">
-                <span>min +${raiseMinAdditional.toLocaleString()}</span>
-                <span>max +${raiseMaxAdditional.toLocaleString()}</span>
+                <span>min +${minRaise.toLocaleString()}</span>
+                <span>max +${(raiseMaxAdditional - amountToCall).toLocaleString()}</span>
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -455,7 +455,7 @@ export function BettingControls() {
                     color: raiseOpen ? '#fff' : 'var(--ui-raise-text)',
                   }}
                 >
-                  {raiseOpen ? `Raise +$${safeRaiseAmount.toLocaleString()} ✓` : 'Raise ↑'}
+                  {raiseOpen ? `Raise +$${(safeRaiseAmount - amountToCall).toLocaleString()} ✓` : 'Raise ↑'}
                 </button>
               )}
 
@@ -512,7 +512,7 @@ export function BettingControls() {
                       : 'bg-white/5 border-white/10 text-white/40 hover:text-white/70'
                   )}
                 >
-                  {preAction === 'raise' ? '✓ ' : ''}Raise ${raiseMinAdditional.toLocaleString()}
+                  {preAction === 'raise' ? '✓ ' : ''}Raise ${minRaise.toLocaleString()}
                 </button>
               )}
             </>
