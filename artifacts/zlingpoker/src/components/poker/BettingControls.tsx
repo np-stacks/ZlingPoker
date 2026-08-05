@@ -508,8 +508,13 @@ export function BettingControls() {
             <>
               <span className="hidden sm:inline text-[11px] text-white/25 uppercase tracking-widest shrink-0">Pre:</span>
               {(['fold', canCheck ? 'check' : 'call'] as const).map((id) => {
-                const label = id === 'fold' ? 'Fold' : canCheck ? 'Check' : `Call $${amountToCall.toLocaleString()}`;
-                const mobileLabel = id === 'fold' ? 'Fold' : canCheck ? 'Check' : 'Call';
+                const isFold = id === 'fold';
+                const label = isFold
+                  ? (canCheck ? 'Check/Fold' : 'Fold')
+                  : canCheck ? 'Check' : `Call $${amountToCall.toLocaleString()}`;
+                const mobileLabel = isFold
+                  ? (canCheck ? 'Chk/Fold' : 'Fold')
+                  : canCheck ? 'Check' : 'Call';
                 const active = preAction === id || (id !== 'fold' && ((canCheck && preAction === 'check') || (!canCheck && preAction === 'call')));
                 return (
                   <button
@@ -538,7 +543,7 @@ export function BettingControls() {
                       : 'bg-white/5 border-white/10 text-white/40 hover:text-white/70'
                   )}
                 >
-                  {preAction === 'raise' ? '✓ ' : ''}Raise
+                  {preAction === 'raise' ? '✓ ' : ''}<span className="sm:hidden">Raise</span><span className="hidden sm:inline">Raise ${minRaise.toLocaleString()}</span>
                 </button>
               )}
             </>
