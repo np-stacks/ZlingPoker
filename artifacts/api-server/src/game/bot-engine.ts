@@ -2,23 +2,24 @@ import { Room, Player, Card, HAND_RANKS, RANK_VALUE } from './types.js';
 import { evaluateBestHand } from './evaluator.js';
 
 // ────────────────────────────────────────────────────────────────────────────
-// ZlingPoker Bot Brain — Archetype-driven, PyPokerEngine-inspired
+// ZlingPoker Bot Brain — Probabilistic, Archetype-Driven
 //
-// Inspired by PyPokerEngine's player-strategy model: each bot is one of six
-// named archetypes with real poker statistics (VPIP, PFR, AF). Bots feel like
-// distinct human opponents — a Calling Station plays nothing like a LAG.
+// Core principle: EVERY legal action gets a non-zero weight at every decision
+// point. We draw from the weight distribution, not from an if/else chain.
+// This means strong hands sometimes check/limp, trash sometimes raises, and
+// everything in between is shaped by the archetype's personality parameters.
 //
-// Archetypes (loosely after GTO/solver community terminology):
-//  • Nit           — plays only premiums, rarely bluffs ("The Rock")
-//  • TAG           — tight-aggressive solid player ("The Grinder")
-//  • LAG           — loose-aggressive wide range ("The Crusher")
-//  • Station       — calls everything, never folds ("The Caller")
-//  • Maniac        — raises constantly, chaotic ("The Spewer")
-//  • Recreational  — casual tourist, mixed up game ("The Fish")
+// Archetypes define HOW weights are shifted, not which branch to take:
+//  • Nit           — premiums get heavy raise weight, weak hands near-zero
+//  • TAG           — balanced raise/call weighting, low variance
+//  • LAG           — wide weight spread, loves semi-bluffs
+//  • Station       — call weight dominant at almost every spot
+//  • Maniac        — raise/all-in weight heavily inflated everywhere
+//  • Recreational  — high noise, mixed-up weights, human mistakes
 //
-// Difficulty controls which archetypes appear at the table and how cleanly
-// each bot executes its strategy (mistake rate). It is NOT a global
-// tightness dial — that was the old system's root flaw.
+// Difficulty controls archetype distribution + a noise multiplier that
+// scrambles weights by a fraction — making easy bots truly erratic and
+// hard bots more precisely calibrated to their archetype.
 // ────────────────────────────────────────────────────────────────────────────
 
 const RANK_ORDER: Record<string, number> = {
@@ -29,163 +30,112 @@ const RANK_ORDER: Record<string, number> = {
 export interface BotDecision {
   action: 'fold' | 'check' | 'call' | 'raise' | 'all-in';
   amount?: number;
-  /** Suggested "thinking time" in ms — bigger for tougher decisions. */
   thinkMs: number;
 }
 
-// ── Pre-flop hand tiers ───────────────────────────────────────────────────────
-// Tier 7 = Premium (AA, KK, QQ, JJ, AK)
-// Tier 6 = Strong  (TT, 99, AQs, AKo, KQs)
-// Tier 5 = Good    (88, 77, AJs, QJs, JTs, AQo)
-// Tier 4 = Playable (66-55, ATs, KTs, T9s, AJo, KQo, QTs)
-// Tier 3 = Speculative (22-44, Axs, suited connectors/gappers)
-// Tier 2 = Marginal (weak offsuit, weak suited)
-// Tier 1 = Trash
+// ── Weighted sampling ─────────────────────────────────────────────────────────
+// The whole engine ultimately calls this. Every action at every node has some
+// weight — no hard zeroes. That produces the human unpredictability the pure
+// if/else approach can't.
 
-function preflopTier(cards: Card[]): number {
-  if (cards.length < 2) return 1;
+type ActionWeights = {
+  fold:  number;
+  call:  number; // covers "check" when there's nothing to call
+  raise: number;
+  allin: number;
+};
+
+function sampleAction(w: ActionWeights): keyof ActionWeights {
+  const safe: ActionWeights = {
+    fold:  Math.max(0, w.fold),
+    call:  Math.max(0, w.call),
+    raise: Math.max(0, w.raise),
+    allin: Math.max(0, w.allin),
+  };
+  const total = safe.fold + safe.call + safe.raise + safe.allin;
+  let r = Math.random() * total;
+  for (const key of ['fold', 'call', 'raise', 'allin'] as (keyof ActionWeights)[]) {
+    r -= safe[key];
+    if (r <= 0) return key;
+  }
+  return 'call';
+}
+
+// Add Gaussian-ish noise to every weight. Used to widen the distribution for
+// erratic archetypes and low-difficulty games.
+function addNoise(w: ActionWeights, noiseLevel: number): ActionWeights {
+  const jitter = () => 1 + (Math.random() - 0.5) * noiseLevel * 2;
+  return {
+    fold:  Math.max(0.01, w.fold  * jitter()),
+    call:  Math.max(0.01, w.call  * jitter()),
+    raise: Math.max(0.01, w.raise * jitter()),
+    allin: Math.max(0.01, w.allin * jitter()),
+  };
+}
+
+// ── Pre-flop hand strength (0–1 continuous) ───────────────────────────────────
+// Rather than discrete tiers, we use a continuous score so weights can scale
+// smoothly instead of stepping at integer boundaries.
+
+function preflopStrength(cards: Card[]): number {
+  if (cards.length < 2) return 0;
   const [c1, c2] = cards;
-  if (c1.rank === 'JOKER' || c2.rank === 'JOKER') return 7;
+  if (c1.rank === 'JOKER' || c2.rank === 'JOKER') return 1.0;
 
   const r1 = RANK_ORDER[c1.rank] ?? 0;
   const r2 = RANK_ORDER[c2.rank] ?? 0;
-  const hi  = Math.max(r1, r2);
-  const lo  = Math.min(r1, r2);
-  const isPair   = r1 === r2;
-  const isSuited = c1.suit === c2.suit && c1.suit !== 'joker';
-  const gap = hi - lo;
+  const hi      = Math.max(r1, r2);
+  const lo      = Math.min(r1, r2);
+  const isPair  = r1 === r2;
+  const suited  = c1.suit === c2.suit && c1.suit !== 'joker';
+  const gap     = hi - lo;
 
+  // Pairs
   if (isPair) {
-    if (hi >= 11) return 7; // AA KK QQ JJ
-    if (hi >= 10) return 6; // TT
-    if (hi >= 9)  return 6; // 99
-    if (hi >= 8)  return 5; // 88
-    if (hi >= 7)  return 5; // 77
-    if (hi >= 6)  return 4; // 66
-    if (hi >= 5)  return 4; // 55
-    return 3;               // 44-22
+    const pairBase = (hi - 2) / 12; // 22=0, AA=1
+    return 0.30 + pairBase * 0.70;
   }
 
-  if (hi === 14) { // Ace-x
-    if (lo === 13) return 7;                 // AK (both)
-    if (lo === 12) return isSuited ? 7 : 6; // AQs / AQo
-    if (lo === 11) return 5;                 // AJs / AJo (both playable)
-    if (lo === 10) return isSuited ? 5 : 4; // ATs / ATo
-    if (lo >= 7)   return isSuited ? 4 : 3; // A7s-A9s / offsuit weaker
-    return isSuited ? 3 : 2;               // A2s-A6s / low-ax offsuit
-  }
+  // High-card component (scales from 0 to ~0.6 for AK)
+  const hiNorm  = (hi - 2) / 12;    // 0..1
+  const loNorm  = (lo - 2) / 12;    // 0..1
+  const hiCard  = 0.10 + hiNorm * 0.42;
+  const loCard  = 0.00 + loNorm * 0.22;
+  const suitBonus    = suited ? 0.06 : 0;
+  const connectBonus = gap === 1 ? 0.04 : gap === 2 ? 0.02 : 0;
+  const gapPenalty   = gap > 3 ? (gap - 3) * 0.03 : 0;
 
-  if (hi === 13) { // King-x
-    if (lo === 12) return isSuited ? 6 : 5; // KQs / KQo
-    if (lo === 11) return isSuited ? 5 : 4; // KJs / KJo
-    if (lo === 10) return isSuited ? 4 : 3; // KTs / KTo
-    if (lo === 9)  return isSuited ? 4 : 2; // K9s / K9o
-    if (lo >= 7)   return isSuited ? 3 : 1; // K7-K8 suited only
-    return isSuited ? 2 : 1;
-  }
-
-  if (hi === 12) { // Queen-x
-    if (lo === 11) return isSuited ? 5 : 4; // QJs / QJo
-    if (lo === 10) return isSuited ? 4 : 3; // QTs / QTo
-    if (lo === 9)  return isSuited ? 4 : 2; // Q9s
-    if (lo >= 7)   return isSuited ? 3 : 1; // Q7s-Q8s
-    return 1;
-  }
-
-  if (hi === 11) { // Jack-x
-    if (lo === 10) return isSuited ? 5 : 4; // JTs / JTo
-    if (lo === 9)  return isSuited ? 4 : 3; // J9s / J9o
-    if (lo === 8)  return isSuited ? 3 : 2; // J8s
-    return isSuited ? 2 : 1;
-  }
-
-  if (hi === 10) { // Ten-x
-    if (lo === 9)  return isSuited ? 4 : 3; // T9s / T9o
-    if (lo === 8)  return isSuited ? 4 : 2; // T8s
-    if (lo === 7)  return isSuited ? 3 : 1; // T7s
-    return 1;
-  }
-
-  // Lower suited connectors / one-gappers
-  if (isSuited && gap <= 1 && lo >= 7) return 3; // 98s, 87s, 76s
-  if (isSuited && gap <= 2 && lo >= 6) return 3; // 97s, 86s, 75s
-  if (isSuited && gap <= 1 && lo >= 5) return 2; // 65s, 54s
-
-  return 1;
+  const raw = hiCard + loCard + suitBonus + connectBonus - gapPenalty;
+  return Math.max(0.01, Math.min(0.92, raw));
 }
 
-// ── Archetypes ────────────────────────────────────────────────────────────────
+// ── Archetype profiles ────────────────────────────────────────────────────────
 
 type Archetype = 'nit' | 'tag' | 'lag' | 'station' | 'maniac' | 'rec';
 
 interface Profile {
   archetype: Archetype;
   label: string;
-  // Pre-flop thresholds (tier 1–7)
-  pfCallMinTier:  number; // minimum tier to voluntarily enter pot
-  pfRaiseMinTier: number; // minimum tier to open-raise
-  pfPosBonusTiers: number; // tiers to widen in late position
-  pfRaiseFreq:    number; // raise vs limp/call when hand qualifies
-  // Post-flop
-  postflopAF:    number; // aggression factor 0..1 (bet/raise frequency)
-  callTendency:  number; // willingness to call bets when behind
-  bluffFreq:     number; // pure bluff / semi-bluff frequency
-  slowPlayFreq:  number; // check with monsters
-  betSizing:     number; // preferred pot fraction (0.4 = small, 0.9 = large)
-  // Execution quality
-  mistakeRate:   number; // 0 = plays to type exactly; 1 = completely random
+  // Pre-flop raise aggression: multiplier applied to raise weight
+  pfRaiseAgg:    number;
+  // How steeply strength maps to willingness (higher = tighter range)
+  pfStrengthSlope: number;
+  // Bluff rate: additive weight given to raise/allin with weak hands
+  bluffRate:     number;
+  // Call stickiness: multiplier on call weight vs fold (1 = neutral)
+  callSticky:    number;
+  // Post-flop aggression multiplier (raise/allin weight)
+  postflopAgg:   number;
+  // Slow-play likelihood: multiplier on check weight with strong made hands
+  slowPlay:      number;
+  // Preferred bet sizing (pot fraction)
+  betSizing:     number;
+  // Variance / noise in weight distribution (0 = precise, 1 = chaotic)
+  noise:         number;
+  // Mistake rate: independent chance to randomly swap action to something suboptimal
+  mistakeRate:   number;
 }
 
-// Archetype base stats — jitter applied per-bot so two TAGs feel different
-const BASES: Record<Archetype, Omit<Profile, 'mistakeRate'>> = {
-  nit: {
-    archetype: 'nit', label: 'The Rock',
-    pfCallMinTier: 5, pfRaiseMinTier: 6, pfPosBonusTiers: 0,
-    pfRaiseFreq: 0.88, postflopAF: 0.38, callTendency: 0.22,
-    bluffFreq: 0.04, slowPlayFreq: 0.12, betSizing: 0.68,
-  },
-  tag: {
-    archetype: 'tag', label: 'The Grinder',
-    pfCallMinTier: 4, pfRaiseMinTier: 5, pfPosBonusTiers: 1,
-    pfRaiseFreq: 0.82, postflopAF: 0.58, callTendency: 0.38,
-    bluffFreq: 0.11, slowPlayFreq: 0.22, betSizing: 0.62,
-  },
-  lag: {
-    archetype: 'lag', label: 'The Crusher',
-    pfCallMinTier: 3, pfRaiseMinTier: 4, pfPosBonusTiers: 2,
-    pfRaiseFreq: 0.74, postflopAF: 0.76, callTendency: 0.52,
-    bluffFreq: 0.24, slowPlayFreq: 0.28, betSizing: 0.72,
-  },
-  station: {
-    archetype: 'station', label: 'The Caller',
-    pfCallMinTier: 2, pfRaiseMinTier: 6, pfPosBonusTiers: 0,
-    pfRaiseFreq: 0.14, postflopAF: 0.18, callTendency: 0.82,
-    bluffFreq: 0.03, slowPlayFreq: 0.06, betSizing: 0.42,
-  },
-  maniac: {
-    archetype: 'maniac', label: 'The Spewer',
-    pfCallMinTier: 2, pfRaiseMinTier: 2, pfPosBonusTiers: 0,
-    pfRaiseFreq: 0.78, postflopAF: 0.92, callTendency: 0.62,
-    bluffFreq: 0.42, slowPlayFreq: 0.14, betSizing: 0.88,
-  },
-  rec: {
-    archetype: 'rec', label: 'The Casual',
-    pfCallMinTier: 3, pfRaiseMinTier: 5, pfPosBonusTiers: 1,
-    pfRaiseFreq: 0.46, postflopAF: 0.40, callTendency: 0.48,
-    bluffFreq: 0.13, slowPlayFreq: 0.16, betSizing: 0.54,
-  },
-};
-
-// Difficulty controls archetype distribution at the table.
-// Repeated entries = higher weight. Easy tables are looser/fishier;
-// hard tables skew toward solid TAG/LAG players.
-const POOLS: Record<string, Archetype[]> = {
-  easy:   ['station', 'station', 'rec', 'rec', 'maniac', 'nit'],
-  medium: ['rec', 'rec', 'tag', 'lag', 'nit', 'station', 'tag'],
-  hard:   ['tag', 'tag', 'lag', 'lag', 'tag', 'nit', 'lag'],
-};
-
-// Seeded RNG helpers so each bot has a stable personality all session
 function seedOf(bot: Player): number {
   let h = 0;
   for (const c of bot.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -198,101 +148,138 @@ function hashUnit(seed: number, salt: number): number {
 function lerp(a: number, b: number, t: number) { return a + (b - a) * t; }
 function clamp(v: number, lo: number, hi: number) { return Math.max(lo, Math.min(hi, v)); }
 
+const ARCHETYPE_BASES: Record<Archetype, Omit<Profile, 'mistakeRate'>> = {
+  nit: {
+    archetype: 'nit',     label: 'The Rock',
+    pfRaiseAgg: 1.5,  pfStrengthSlope: 4.0, bluffRate: 0.02,
+    callSticky: 0.70, postflopAgg: 0.55,    slowPlay: 0.80,
+    betSizing: 0.65,  noise: 0.15,
+  },
+  tag: {
+    archetype: 'tag',     label: 'The Grinder',
+    pfRaiseAgg: 1.8,  pfStrengthSlope: 2.8, bluffRate: 0.10,
+    callSticky: 1.00, postflopAgg: 0.90,    slowPlay: 1.20,
+    betSizing: 0.62,  noise: 0.25,
+  },
+  lag: {
+    archetype: 'lag',     label: 'The Crusher',
+    pfRaiseAgg: 2.6,  pfStrengthSlope: 1.6, bluffRate: 0.25,
+    callSticky: 1.30, postflopAgg: 1.60,    slowPlay: 1.50,
+    betSizing: 0.72,  noise: 0.35,
+  },
+  station: {
+    archetype: 'station', label: 'The Caller',
+    pfRaiseAgg: 0.3,  pfStrengthSlope: 0.8, bluffRate: 0.02,
+    callSticky: 4.50, postflopAgg: 0.25,    slowPlay: 0.30,
+    betSizing: 0.42,  noise: 0.20,
+  },
+  maniac: {
+    archetype: 'maniac',  label: 'The Spewer',
+    pfRaiseAgg: 4.0,  pfStrengthSlope: 0.6, bluffRate: 0.55,
+    callSticky: 1.80, postflopAgg: 3.00,    slowPlay: 0.60,
+    betSizing: 0.92,  noise: 0.55,
+  },
+  rec: {
+    archetype: 'rec',     label: 'The Casual',
+    pfRaiseAgg: 1.0,  pfStrengthSlope: 2.0, bluffRate: 0.12,
+    callSticky: 1.40, postflopAgg: 0.80,    slowPlay: 1.00,
+    betSizing: 0.54,  noise: 0.50,
+  },
+};
+
+// Difficulty pools (repeated entry = higher weight)
+const POOLS: Record<string, Archetype[]> = {
+  easy:   ['station', 'station', 'rec', 'rec', 'maniac', 'nit', 'rec'],
+  medium: ['rec', 'rec', 'tag', 'lag', 'nit', 'station', 'tag', 'maniac'],
+  hard:   ['tag', 'tag', 'lag', 'lag', 'tag', 'nit', 'lag'],
+};
+
 function getProfile(bot: Player, difficulty: 'easy' | 'medium' | 'hard'): Profile {
   const seed = seedOf(bot);
   const pool = POOLS[difficulty];
   const archetype = pool[Math.floor(hashUnit(seed, 99) * pool.length)];
-  const base = BASES[archetype];
+  const base = ARCHETYPE_BASES[archetype];
 
-  const j1 = hashUnit(seed, 1);
-  const j2 = hashUnit(seed, 2);
-  const j3 = hashUnit(seed, 3);
+  // Per-bot jitter so two LAGs at the same table feel different
+  const j1 = hashUnit(seed, 1), j2 = hashUnit(seed, 2), j3 = hashUnit(seed, 3);
 
-  const mistakeRate = difficulty === 'easy' ? lerp(0.14, 0.24, j1)
-    : difficulty === 'hard'               ? lerp(0.01, 0.04, j1)
-    :                                       lerp(0.06, 0.13, j1);
+  const mistakeRate = difficulty === 'easy' ? lerp(0.14, 0.28, j1)
+    : difficulty === 'hard'               ? lerp(0.01, 0.05, j1)
+    :                                       lerp(0.06, 0.15, j1);
 
   return {
     ...base,
-    postflopAF:  clamp(base.postflopAF  + (j1 - 0.5) * 0.16, 0.05, 0.97),
-    bluffFreq:   clamp(base.bluffFreq   + (j2 - 0.5) * 0.10, 0.01, 0.50),
-    betSizing:   clamp(base.betSizing   + (j3 - 0.5) * 0.12, 0.25, 1.00),
-    callTendency:clamp(base.callTendency+ (j2 - 0.5) * 0.14, 0.05, 0.95),
-    pfRaiseFreq: clamp(base.pfRaiseFreq + (j1 - 0.5) * 0.12, 0.05, 0.98),
+    pfRaiseAgg:      clamp(base.pfRaiseAgg      + (j1 - 0.5) * 0.6, 0.1, 5.0),
+    bluffRate:       clamp(base.bluffRate        + (j2 - 0.5) * 0.08, 0.01, 0.65),
+    postflopAgg:     clamp(base.postflopAgg      + (j1 - 0.5) * 0.40, 0.1, 3.5),
+    betSizing:       clamp(base.betSizing        + (j3 - 0.5) * 0.14, 0.25, 1.10),
+    callSticky:      clamp(base.callSticky       + (j2 - 0.5) * 0.50, 0.2, 5.5),
+    noise:           clamp(base.noise            + (j3 - 0.5) * 0.15, 0.05, 0.70),
     mistakeRate,
   };
 }
 
-// ── Table context helpers ─────────────────────────────────────────────────────
+// ── Table helpers ─────────────────────────────────────────────────────────────
 
 function activeOpponents(room: Room, bot: Player): number {
   return room.players.filter(p => p.seatIndex >= 0 && !p.folded && p.id !== bot.id).length;
 }
 
-/** 0 = first to act (worst), 1 = last to act (best) */
-function positionFactor(room: Room, bot: Player): number {
+// 0 = first to act (worst position), 1 = button (best)
+function positionScore(room: Room, bot: Player): number {
   const gs = room.gameState!;
-  const seated = room.players
-    .filter(p => p.seatIndex >= 0 && !p.folded)
+  const seated = room.players.filter(p => p.seatIndex >= 0 && !p.folded)
     .sort((a, b) => a.seatIndex - b.seatIndex);
   const n = seated.length;
   if (n <= 1) return 0.5;
   const dealerIdx = seated.findIndex(p => p.seatIndex === gs.dealerSeatIndex);
   const botIdx    = seated.findIndex(p => p.id === bot.id);
   if (dealerIdx === -1 || botIdx === -1) return 0.5;
-  const relPos = (botIdx - dealerIdx + n) % n; // 0 = button, n-1 = UTG equivalent
-  return 1 - relPos / n; // higher = better position
+  const relPos = (botIdx - dealerIdx + n) % n;
+  return 1 - relPos / n;
 }
-
-function isLatePosition(pos: number): boolean { return pos >= 0.60; }
-function isMidPosition(pos: number): boolean  { return pos >= 0.35; }
 
 // ── Draw detection ────────────────────────────────────────────────────────────
 
 interface DrawInfo { flushDraw: boolean; straightDraw: 'oesd' | 'gutshot' | null; }
 
-function analyzeDraws(allCards: Card[]): DrawInfo {
+function analyzeDraws(cards: Card[]): DrawInfo {
   const suits: Record<string, number> = {};
-  for (const c of allCards) {
+  for (const c of cards) {
     if (c.suit === 'joker') continue;
     suits[c.suit] = (suits[c.suit] ?? 0) + 1;
   }
   const flushDraw = Object.values(suits).some(n => n === 4);
-
   const vals = new Set<number>();
-  for (const c of allCards) {
+  for (const c of cards) {
     const v = RANK_VALUE[c.rank];
-    if (v === undefined) continue;
-    vals.add(v);
-    if (v === 14) vals.add(1);
+    if (v !== undefined) { vals.add(v); if (v === 14) vals.add(1); }
   }
-  let straightDraw: DrawInfo['straightDraw'] = null;
+  let sd: DrawInfo['straightDraw'] = null;
   for (let lo = 1; lo <= 10; lo++) {
     const w = [lo, lo+1, lo+2, lo+3, lo+4];
-    const present = w.filter(v => vals.has(v));
-    if (present.length === 4) {
+    if (w.filter(v => vals.has(v)).length === 4) {
       const miss = w.find(v => !vals.has(v))!;
-      if (miss === lo || miss === lo + 4) straightDraw = 'oesd';
-      else if (straightDraw !== 'oesd') straightDraw = 'gutshot';
+      if (miss === lo || miss === lo + 4) sd = 'oesd';
+      else if (sd !== 'oesd') sd = 'gutshot';
     }
   }
-  return { flushDraw, straightDraw };
+  return { flushDraw, straightDraw: sd };
 }
 
-// ── Bet sizing helpers ────────────────────────────────────────────────────────
+// ── Bet sizing ────────────────────────────────────────────────────────────────
 
 function roundChip(n: number, bb: number): number {
   const unit = bb >= 20 ? 5 : bb >= 4 ? 2 : 1;
   return Math.max(unit, Math.round(n / unit) * unit);
 }
 
-function betTarget(room: Room, bot: Player, potFrac: number, jitter: number): number {
-  const gs = room.gameState!;
-  const j   = 1 + (Math.random() - 0.5) * jitter;
-  const raw = gs.pot * potFrac * j;
-  const min = gs.currentBet > 0 ? gs.currentBet * 1.8 : gs.minRaise;
-  let t = Math.max(raw, min);
-  t = roundChip(t, room.bigBlind);
+function buildRaiseAmount(room: Room, bot: Player, potFrac: number): number {
+  const gs   = room.gameState!;
+  const jit  = 1 + (Math.random() - 0.5) * 0.28;
+  const raw  = gs.pot * potFrac * jit;
+  const min  = gs.currentBet > 0 ? gs.currentBet * 1.8 : gs.minRaise;
+  const t    = roundChip(Math.max(raw, min), room.bigBlind);
   return Math.min(t, bot.chips + bot.currentBet);
 }
 
@@ -302,7 +289,6 @@ function tryRaise(room: Room, bot: Player, target: number): BotDecision | null {
   if (target >= gs.currentBet + gs.minRaise && target > bot.currentBet) {
     return { action: 'raise', amount: Math.min(target, stack), thinkMs: 0 };
   }
-  // Shove if short-stacked and we can't make a full raise
   if (stack <= gs.currentBet + gs.minRaise && stack > gs.currentBet) {
     return { action: 'raise', amount: stack, thinkMs: 0 };
   }
@@ -310,382 +296,301 @@ function tryRaise(room: Room, bot: Player, target: number): BotDecision | null {
 }
 
 // ── Thinking time ─────────────────────────────────────────────────────────────
+// Close decisions and big pots make humans pause longer.
 
-function thinkMs(closeness: number, bigDecision: boolean): number {
-  const base  = 500 + closeness * 1800;
-  const bonus = bigDecision ? 400 + Math.random() * 800 : 0;
-  const jit   = Math.random() * 500;
-  return Math.round(Math.min(4800, base + bonus + jit));
-}
-
-function done(action: BotDecision['action'], amount: number | undefined,
-              closeness: number, big = false): BotDecision {
-  return { action, amount, thinkMs: thinkMs(closeness, big) };
+function thinkMs(pressure: number, bigPot: boolean): number {
+  const base  = 450 + pressure * 2000;
+  const bonus = bigPot ? 350 + Math.random() * 900 : 0;
+  return Math.round(Math.min(5000, base + bonus + Math.random() * 450));
 }
 
 // ── Mistake injection ─────────────────────────────────────────────────────────
-// When a random roll falls under mistakeRate, replace the intended decision
-// with a plausible human error. Mistakes are contextual, not completely random:
-// - Calling Station might fold (rare mistake)
-// - Maniac might under-bet (wrong sizing, not wrong direction)
-// - TAG might call instead of raise (passive mistake)
+// With `mistakeRate` probability, randomize the chosen action. The replacement
+// is not random — it's archetype-biased (stations call their mistakes, maniacs
+// over-raise theirs, etc.) so bad plays still feel like that player's style.
 
-function maybeMistake(
-  intended: BotDecision,
+function applyMistake(
+  chosen: keyof ActionWeights,
   profile: Profile,
   canCheck: boolean,
-  toCall: number,
-  bot: Player,
-  rand: number,
-): BotDecision | null {
-  if (rand >= profile.mistakeRate) return null;
+): keyof ActionWeights {
+  if (Math.random() >= profile.mistakeRate) return chosen;
 
-  const sub = Math.random(); // sub-roll for what kind of mistake
-  switch (intended.action) {
-    case 'raise':
-      // Under-bet (call instead of raise) — passive mistake
-      if (sub < 0.55) return done(canCheck ? 'check' : 'call', undefined, 0.3);
-      // Over-raise (jam instead of normal raise)
-      if (sub < 0.80) return done('all-in', undefined, 0.5, true);
-      break;
-    case 'call':
-      // Fold when should call (scared money)
-      if (sub < 0.40 && toCall > 0) return done('fold', undefined, 0.4);
-      break;
-    case 'fold':
-      // Hero call when should fold
-      if (sub < 0.35 && toCall <= bot.chips * 0.30)
-        return done('call', undefined, 0.8);
-      break;
-    case 'check':
-      // Bet when should check (impatient)
-      break;
+  // What kind of mistake: lean toward the archetype's dominant tendency
+  const r = Math.random();
+  switch (profile.archetype) {
+    case 'station': // calls when should fold, occasionally folds when should call
+      return r < 0.75 ? 'call' : 'fold';
+    case 'maniac':  // over-raises and occasionally over-calls
+      return r < 0.60 ? 'raise' : r < 0.85 ? 'allin' : 'call';
+    case 'nit':     // folds too much, occasionally calls when should raise
+      return r < 0.65 ? 'fold' : 'call';
+    case 'lag':     // bluff-raises or calls the wrong bet
+      return r < 0.50 ? 'raise' : 'call';
+    case 'rec':     // purely random mistake
+      {
+        const opts: (keyof ActionWeights)[] = canCheck
+          ? ['call', 'raise', 'fold', 'allin']
+          : ['call', 'raise', 'fold'];
+        return opts[Math.floor(Math.random() * opts.length)];
+      }
+    default:        // TAG: passive mistake (call instead of raise / fold instead of call)
+      return chosen === 'raise' ? 'call' : chosen === 'allin' ? 'raise' : chosen === 'fold' ? 'call' : 'fold';
   }
-  return null;
 }
 
-// ── Main decision function ────────────────────────────────────────────────────
+// ── MAIN DECISION ─────────────────────────────────────────────────────────────
 
 export function decideBotAction(room: Room, bot: Player): BotDecision {
   const gs         = room.gameState!;
   const difficulty = room.botDifficulty ?? 'medium';
   const profile    = getProfile(bot, difficulty);
+
   const toCall     = gs.currentBet - bot.currentBet;
   const canCheck   = toCall === 0;
+  const pot        = gs.pot;
   const numOpp     = activeOpponents(room, bot);
-  const pos        = positionFactor(room, bot);
+  const pos        = positionScore(room, bot);       // 0 worst … 1 best
   const stackRatio = bot.chips / Math.max(room.startingChips, 1);
+  const bigBlind   = room.bigBlind;
 
-  const rand1 = Math.random();
-  const rand2 = Math.random();
-
-  // ── Short-stack shove (universal): if chips are very short, don't dance ──
-  if (stackRatio < 0.12) {
-    const tier = gs.phase === 'preflop'
-      ? preflopTier(bot.holeCards)
-      : (() => {
-          const h = evaluateBestHand([...bot.holeCards, ...gs.communityCards], room.mode);
-          if (h.rank >= HAND_RANKS.TWO_PAIR) return 5;
-          if (h.rank >= HAND_RANKS.ONE_PAIR)  return 3;
-          return 1;
-        })();
-    const shoveThreshold = profile.archetype === 'maniac' ? 2
-      : profile.archetype === 'lag' ? 3
-      : profile.archetype === 'tag' ? 4
-      : 5;
-    if (tier >= shoveThreshold) return done('all-in', undefined, 0.25, true);
-    if (canCheck) return done('check', undefined, 0.1);
-    // Short stack with nothing: call if pot odds are reasonable or fold
-    const potOdds = toCall / (gs.pot + toCall);
-    if (potOdds < 0.35 + profile.callTendency * 0.20) return done('call', undefined, 0.6);
-    return done('fold', undefined, 0.3);
+  // ── SHORT-STACK SHOVE PASS ──────────────────────────────────────────────
+  // When extremely short, simplify to a shove-or-fold decision before going
+  // into the full distribution logic.
+  if (stackRatio < 0.10) {
+    const pfStr  = gs.phase === 'preflop' ? preflopStrength(bot.holeCards) : 0.5;
+    const pfPost = gs.phase !== 'preflop'
+      ? evaluateBestHand([...bot.holeCards, ...gs.communityCards], room.mode)
+      : null;
+    const postEq = pfPost ? (pfPost.rank >= HAND_RANKS.TWO_PAIR ? 0.8 : pfPost.rank >= HAND_RANKS.ONE_PAIR ? 0.5 : 0.2) : pfStr;
+    const shoveThresh = profile.archetype === 'maniac' ? 0.20
+      : profile.archetype === 'lag'                   ? 0.30
+      : profile.archetype === 'tag'                   ? 0.40
+      : profile.archetype === 'station'               ? 0.50
+      :                                                 0.55;
+    const wShove  = postEq >= shoveThresh ? 4.0 + profile.postflopAgg : 0.2;
+    const wPas    = canCheck ? 2.0 : clamp(toCall / (pot + toCall), 0.1, 0.9) < 0.35 ? 2.0 : 0.5;
+    const wFold   = 1.0;
+    const raw     = addNoise({ fold: wFold, call: wPas, raise: 0, allin: wShove }, profile.noise * 0.5);
+    const choice  = sampleAction(raw);
+    const fin     = applyMistake(choice, profile, canCheck);
+    if (fin === 'allin' || fin === 'raise') return { action: 'all-in', thinkMs: thinkMs(0.3, true) };
+    if (fin === 'fold' && !canCheck) return { action: 'fold', thinkMs: thinkMs(0.2, false) };
+    return { action: canCheck ? 'check' : 'call', thinkMs: thinkMs(0.4, false) };
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // PRE-FLOP
+  // PRE-FLOP — weight computation
   // ═══════════════════════════════════════════════════════════════════════════
   if (gs.phase === 'preflop') {
-    const tier = preflopTier(bot.holeCards);
+    const strength = preflopStrength(bot.holeCards); // 0..1
 
-    // Position widening: in LP, archetype minTiers relax
-    const lpBonus  = isLatePosition(pos) ? profile.pfPosBonusTiers : isMidPosition(pos) ? Math.floor(profile.pfPosBonusTiers / 2) : 0;
-    const effCallTier  = Math.max(1, profile.pfCallMinTier  - lpBonus);
-    const effRaiseTier = Math.max(1, profile.pfRaiseMinTier - lpBonus);
+    // Position bonus: LP bots play wider, so lower the raise threshold
+    const posBonus    = pos * 0.12 * profile.pfRaiseAgg;
+    const adjStrength = clamp(strength + posBonus, 0, 1.0);
 
-    const facingRaise  = !canCheck && gs.currentBet > gs.bigBlind * 2.5;
-    const unopened     = gs.currentBet <= gs.bigBlind; // nobody has raised
+    // Sigmoid of (adjStrength * slope) → base raise weight
+    const sig     = (x: number) => 1 / (1 + Math.exp(-x));
+    const raiseBase  = sig((adjStrength - 0.50) * profile.pfStrengthSlope) * profile.pfRaiseAgg;
+    const callBase   = sig((adjStrength - 0.25) * profile.pfStrengthSlope) * profile.callSticky;
 
-    // ── Tier 7 (Premium: AA/KK/QQ/JJ/AK) — always play, usually raise ──
-    if (tier >= 7) {
-      // Slow-play or smooth-call traps with monsters sometimes (deception)
-      if (facingRaise && rand1 < profile.slowPlayFreq * 0.5) {
-        return done('call', undefined, 0.25); // flat the 3-bet with monsters
-      }
-      const mult = 2.5 + (Math.random() - 0.5) * 0.6 + (profile.betSizing - 0.6) * 0.8;
-      const target = Math.min(
-        roundChip(gs.currentBet * Math.max(mult, 1), room.bigBlind),
+    // Pure bluff / squeeze weight: always present, scaled by bluffRate + position
+    const bluffW  = profile.bluffRate * (0.5 + pos * 0.8) * (numOpp <= 2 ? 1.4 : 0.6);
+
+    // Facing a raise cranks fold weight up and needs more strength to continue
+    const facingRaise = !canCheck && gs.currentBet > bigBlind * 2.5;
+    const foldPenalty = facingRaise ? 0.8 + (1 - adjStrength) * 1.5 : 0.4;
+    const callDamp    = facingRaise ? 0.65 : 1.0;
+    const raiseDamp   = facingRaise ? 0.55 : 1.0;
+
+    // Unopened pot steal: aggression bonus in position
+    const isSteal = canCheck
+      ? false
+      : gs.currentBet <= bigBlind && numOpp <= 3 && pos >= 0.55;
+    const stealBonus = isSteal ? profile.pfRaiseAgg * 0.40 : 0;
+
+    // Multiway: fold weight rises, bluffing becomes less credible
+    const mwFoldBonus = Math.max(0, (numOpp - 2) * 0.25);
+    const mwBluffMult = numOpp >= 4 ? 0.25 : numOpp === 3 ? 0.55 : 1.0;
+
+    const weights: ActionWeights = {
+      fold:  Math.max(0.05, foldPenalty + mwFoldBonus - adjStrength * 0.8),
+      call:  Math.max(0.05, callBase * callDamp),
+      raise: Math.max(0.02, raiseBase * raiseDamp + bluffW * mwBluffMult + stealBonus),
+      allin: strength > 0.80 && stackRatio < 0.30
+        ? 1.5 + profile.pfRaiseAgg
+        : profile.bluffRate * 0.1,   // maniacs jam premiums AND occasionally jam air
+    };
+
+    const noisy   = addNoise(weights, profile.noise);
+    let choice    = sampleAction(noisy);
+    choice        = applyMistake(choice, profile, canCheck);
+
+    // Translate sample → BotDecision
+    if (choice === 'allin') {
+      return { action: 'all-in', thinkMs: thinkMs(0.3, true) };
+    }
+    if (choice === 'raise') {
+      // Size: 2–3× BB open or 2.2–3× a raise, with per-bot jitter
+      const sizeMult = 2.0 + (profile.betSizing - 0.5) * 1.2 + (Math.random() - 0.5) * 0.5;
+      const target   = buildRaiseAmount(room, bot, sizeMult * (canCheck ? 1 : 0)); // pot-based
+      // For preflop the target is a multiple of the current bet, not pot
+      const pfTarget = Math.min(
+        roundChip(Math.max(gs.currentBet, bigBlind) * Math.max(2.0, sizeMult), bigBlind),
         bot.chips + bot.currentBet,
       );
-      const r = tryRaise(room, bot, target);
-      if (r) return { ...r, thinkMs: thinkMs(0.2, true) };
-      return done('call', undefined, 0.15);
+      const r = tryRaise(room, bot, pfTarget);
+      if (r) return { ...r, thinkMs: thinkMs(adjStrength < 0.35 ? 0.75 : 0.35, strength > 0.70) };
+      // Can't raise (stack too short) — fall through to call
     }
-
-    // ── Tier 6 (Strong: TT/99/AQs/KQs/AKo) ──
-    if (tier >= 6) {
-      if (rand1 < profile.pfRaiseFreq * 0.9) {
-        const mult = 2.2 + (Math.random() - 0.5) * 0.5;
-        const target = Math.min(roundChip(gs.currentBet * Math.max(mult, 1), room.bigBlind), bot.chips + bot.currentBet);
-        const r = tryRaise(room, bot, target);
-        const intended = r ?? done('call', undefined, 0.3);
-        const mis = maybeMistake(intended, profile, canCheck, toCall, bot, rand2);
-        return { ...(mis ?? intended), thinkMs: thinkMs(0.3, false) };
-      }
-      return canCheck ? done('check', undefined, 0.2) : done('call', undefined, 0.3);
+    if (choice === 'fold' && canCheck) {
+      // Can't fold a free look — check instead
+      return { action: 'check', thinkMs: thinkMs(0.1, false) };
     }
-
-    // ── Tier 5 (Good: 88/77/AJs/AQo/QJs/JTs) ──
-    if (tier >= 5) {
-      if (tier >= effRaiseTier && rand1 < profile.pfRaiseFreq * 0.75 && !facingRaise) {
-        // Open-raise
-        const mult = 2.0 + (Math.random() - 0.5) * 0.4;
-        const target = Math.min(roundChip(gs.currentBet * Math.max(mult, 1), room.bigBlind), bot.chips + bot.currentBet);
-        const r = tryRaise(room, bot, target);
-        const intended = r ?? done('call', undefined, 0.35);
-        const mis = maybeMistake(intended, profile, canCheck, toCall, bot, rand2);
-        return { ...(mis ?? intended), thinkMs: thinkMs(0.4, false) };
-      }
-      // Facing a raise: call if the profile allows
-      if (facingRaise) {
-        const callCost = toCall / Math.max(bot.chips, 1);
-        if (callCost < 0.25 + profile.callTendency * 0.25) return done('call', undefined, 0.45);
-        if (callCost < 0.50 && rand1 < profile.callTendency * 0.55) return done('call', undefined, 0.6);
-        return done('fold', undefined, 0.5);
-      }
-      return canCheck ? done('check', undefined, 0.2) : done('call', undefined, 0.35);
+    if (choice === 'fold') {
+      return { action: 'fold', thinkMs: thinkMs(0.2 + (1 - adjStrength) * 0.4, false) };
     }
-
-    // ── Tier 4 (Playable: 66/55/ATs/KTs/QTs/J9s/T9s/AJo/KQo) ──
-    if (tier >= 4) {
-      if (tier >= effRaiseTier && unopened && rand1 < profile.pfRaiseFreq * 0.55) {
-        // Steal / open-raise in position
-        const mult = 2.0 + Math.random() * 0.4;
-        const target = Math.min(roundChip(gs.currentBet * mult, room.bigBlind), bot.chips + bot.currentBet);
-        const r = tryRaise(room, bot, target);
-        const intended = r ?? done('call', undefined, 0.4);
-        const mis = maybeMistake(intended, profile, canCheck, toCall, bot, rand2);
-        return { ...(mis ?? intended), thinkMs: thinkMs(0.5, false) };
-      }
-      if (facingRaise) {
-        // Need decent pot odds to continue
-        const callCost = toCall / Math.max(bot.chips, 1);
-        if (callCost < 0.12 + profile.callTendency * 0.20) return done('call', undefined, 0.5);
-        return done('fold', undefined, 0.45);
-      }
-      if (canCheck) return done('check', undefined, 0.2);
-      // Facing a limp/blind: call if cheap
-      const ratio = toCall / Math.max(gs.pot + toCall, 1);
-      if (ratio < 0.28 + profile.callTendency * 0.18) return done('call', undefined, 0.4);
-      const mis = maybeMistake(done('fold', undefined, 0.4), profile, canCheck, toCall, bot, rand2);
-      return mis ?? done('fold', undefined, 0.4);
-    }
-
-    // ── Tier 3 (Speculative: small pairs, suited connectors, Axs) ──
-    if (tier >= 3) {
-      // Only worth playing for implied odds — need a cheap price or be in LP
-      if (tier >= effCallTier) {
-        if (canCheck) return done('check', undefined, 0.15);
-        const maxCallBB = gs.bigBlind * (2 + (isLatePosition(pos) ? 2 : 0) + (numOpp >= 3 ? 1 : 0));
-        if (toCall <= maxCallBB) return done('call', undefined, 0.45);
-        if (rand1 < profile.callTendency * 0.35 && toCall <= maxCallBB * 2) {
-          const mis = maybeMistake(done('call', undefined, 0.6), profile, canCheck, toCall, bot, rand2);
-          return mis ?? done('call', undefined, 0.6);
-        }
-      }
-      return done('fold', undefined, 0.35);
-    }
-
-    // ── Tier 2 (Marginal) ──
-    if (tier >= 2) {
-      if (tier >= effCallTier) {
-        if (canCheck) return done('check', undefined, 0.1);
-        if (toCall <= gs.bigBlind && rand1 < profile.callTendency * 0.60) return done('call', undefined, 0.4);
-      }
-      if (canCheck) return done('check', undefined, 0.1);
-      return done('fold', undefined, 0.2);
-    }
-
-    // ── Tier 1 (Trash) ──
-    if (canCheck) return done('check', undefined, 0.1);
-    // Calling stations and maniacs still peel cheap
-    if (toCall <= gs.bigBlind && rand1 < profile.callTendency * 0.40) {
-      return done('call', undefined, 0.35);
-    }
-    return done('fold', undefined, 0.1);
+    // call / check
+    return {
+      action: canCheck ? 'check' : 'call',
+      thinkMs: thinkMs(0.3, false),
+    };
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // POST-FLOP
+  // POST-FLOP — equity + weight computation
   // ═══════════════════════════════════════════════════════════════════════════
 
-  const allCards  = [...bot.holeCards, ...gs.communityCards];
-  const hand      = evaluateBestHand(allCards, room.mode);
-  const draws     = hand.rank < HAND_RANKS.STRAIGHT
+  const allCards = [...bot.holeCards, ...gs.communityCards];
+  const hand     = evaluateBestHand(allCards, room.mode);
+  const draws    = hand.rank < HAND_RANKS.STRAIGHT
     ? analyzeDraws(allCards)
     : { flushDraw: false, straightDraw: null };
-  const hasDraw   = draws.flushDraw || draws.straightDraw !== null;
-  const pot       = gs.pot;
-  const potOdds   = toCall > 0 ? toCall / (pot + toCall) : 0;
 
-  // Street progress: river = fewer streets left → draws less valuable
+  // Streets left (affects draw value)
   const streetsLeft = gs.phase === 'flop' ? 2 : gs.phase === 'turn' ? 1 : 0;
-  const drawEquity  = draws.flushDraw   ? 0.36 - (1 - streetsLeft / 2) * 0.20
-    : draws.straightDraw === 'oesd'     ? 0.32 - (1 - streetsLeft / 2) * 0.18
-    : draws.straightDraw === 'gutshot'  ? 0.18 - (1 - streetsLeft / 2) * 0.10
+
+  // Equity estimate (0..1) based on made hand + draws
+  const oppPenalty = (numOpp - 1) * 0.055;
+  let equity: number;
+
+  if      (hand.rank >= HAND_RANKS.FULL_HOUSE)      equity = 0.93;
+  else if (hand.rank >= HAND_RANKS.FLUSH)            equity = 0.83;
+  else if (hand.rank >= HAND_RANKS.STRAIGHT)         equity = 0.76;
+  else if (hand.rank >= HAND_RANKS.THREE_OF_A_KIND)  equity = 0.63;
+  else if (hand.rank >= HAND_RANKS.TWO_PAIR)         equity = 0.50;
+  else if (hand.rank >= HAND_RANKS.ONE_PAIR) {
+    const kick = hand.tiebreakers[0] ?? 7;
+    equity = 0.32 + (kick >= 12 ? 0.08 : kick >= 9 ? 0.03 : -0.04);
+  } else if (draws.flushDraw)                         equity = 0.36 - (1 - streetsLeft / 2) * 0.18;
+  else if (draws.straightDraw === 'oesd')             equity = 0.32 - (1 - streetsLeft / 2) * 0.16;
+  else if (draws.straightDraw === 'gutshot')          equity = 0.18 - (1 - streetsLeft / 2) * 0.10;
+  else                                                equity = 0.09;
+
+  equity = clamp(equity - oppPenalty, 0.03, 0.98);
+
+  const hasDraw = draws.flushDraw || draws.straightDraw !== null;
+  const isBigPot    = pot > room.startingChips * 0.28 || toCall > bot.chips * 0.42;
+  const potOdds     = toCall > 0 ? toCall / (pot + toCall) : 0;
+  const impliedBonus = hasDraw && streetsLeft > 0 ? 0.07 + stackRatio * 0.04 : 0;
+
+  // c-bet context: we were last aggressor → raise weight lifted on check
+  const isCBetSpot = canCheck && gs.lastAggressorSeatIndex === bot.seatIndex;
+  const cbetLift   = isCBetSpot ? 0.5 * (numOpp === 1 ? 1.0 : numOpp === 2 ? 0.55 : 0.25) : 0;
+
+  // Pure bluff opportunity: river, in position, aggressive archetype
+  const riverBluffW = gs.phase === 'river' && pos >= 0.55 && numOpp === 1
+    ? profile.bluffRate * 1.8
+    : profile.bluffRate * 0.6;
+
+  // Slow-play: check with strong hands to trap
+  const slowPlayW = (hand.rank >= HAND_RANKS.STRAIGHT && !isBigPot)
+    ? profile.slowPlay * 0.6
     : 0;
 
-  // Equity tiers with opponent-count adjustment (more players → lower equity)
-  const oppPenalty = (numOpp - 1) * 0.05;
-  let equity: number;
-  type EqTier = 'nut' | 'strong' | 'decent' | 'marginal' | 'weakPair' | 'draw' | 'air';
-  let eqTier: EqTier;
-
-  if (hand.rank >= HAND_RANKS.FULL_HOUSE) {
-    equity = 0.92 - oppPenalty * 0.3; eqTier = 'nut';
-  } else if (hand.rank >= HAND_RANKS.FLUSH) {
-    equity = 0.82 - oppPenalty * 0.5; eqTier = 'strong';
-  } else if (hand.rank >= HAND_RANKS.STRAIGHT) {
-    equity = 0.74 - oppPenalty;       eqTier = 'strong';
-  } else if (hand.rank >= HAND_RANKS.THREE_OF_A_KIND) {
-    equity = 0.62 - oppPenalty;       eqTier = 'decent';
-  } else if (hand.rank >= HAND_RANKS.TWO_PAIR) {
-    equity = 0.50 - oppPenalty * 1.2; eqTier = 'marginal';
-  } else if (hand.rank >= HAND_RANKS.ONE_PAIR) {
-    const kick = hand.tiebreakers[0] ?? 7;
-    const kick2 = hand.tiebreakers[1] ?? 7; // second pair kicker (for two pair)
-    const topBonus = kick >= 12 ? 0.08 : kick >= 9 ? 0.02 : kick2 >= 9 ? 0.02 : -0.05;
-    equity = 0.34 + topBonus - oppPenalty * 1.4;
-    eqTier = 'weakPair';
-  } else if (hasDraw) {
-    equity = drawEquity - oppPenalty * 0.8;
-    eqTier = 'draw';
-  } else {
-    equity = 0.10 - oppPenalty * 0.5;
-    eqTier = 'air';
-  }
-  equity = clamp(equity, 0.02, 0.99);
-
-  const isBigPot    = pot > room.startingChips * 0.3 || toCall > bot.chips * 0.45;
-  const isCBetSpot  = canCheck && gs.lastAggressorSeatIndex === bot.seatIndex;
-  const cbetDisc    = numOpp === 1 ? 1.0 : numOpp === 2 ? 0.60 : 0.30;
-
-  // ── Facing a check (we can check or bet) ──────────────────────────────────
   if (canCheck) {
+    // Base bet weight: rises steeply with equity × postflopAgg
+    const betW  = equity * profile.postflopAgg + riverBluffW + cbetLift;
+    // Bluff/semi-bluff weight (additive on top of bet if draw or air)
+    const bluffBoost = hasDraw ? profile.bluffRate * 1.2 : 0;
+    // Check weight: inversely proportional to equity (weak hands check more),
+    // plus slow-play bonus for monsters
+    const checkW = (1 - equity) * 1.5 + slowPlayW + 0.15;
 
-    // Slow-play monsters
-    if ((eqTier === 'nut' || eqTier === 'strong') && rand1 < profile.slowPlayFreq && !isBigPot) {
-      return done('check', undefined, 0.4);
-    }
+    const weights: ActionWeights = {
+      fold:  0,          // can't fold a free check
+      call:  checkW,     // "call" slot = check when canCheck
+      raise: Math.max(0.02, betW + bluffBoost),
+      allin: equity > 0.80 && isBigPot
+        ? profile.postflopAgg * 0.5
+        : riverBluffW * 0.3,
+    };
 
-    // Bet/raise frequency based on equity tier + archetype
-    let betFreq: number;
-    switch (eqTier) {
-      case 'nut':      betFreq = 0.78 + profile.postflopAF * 0.18; break;
-      case 'strong':   betFreq = 0.62 + profile.postflopAF * 0.22; break;
-      case 'decent':   betFreq = 0.38 + profile.postflopAF * 0.28; break;
-      case 'marginal': betFreq = 0.16 + profile.postflopAF * 0.24; break;
-      case 'weakPair': betFreq = 0.08 + profile.postflopAF * 0.18; break;
-      case 'draw':     betFreq = profile.postflopAF * 0.45;         break; // semi-bluff
-      default:         betFreq = profile.bluffFreq * 0.80;           break; // pure bluff
-    }
+    const noisy  = addNoise(weights, profile.noise);
+    let choice   = sampleAction(noisy);
+    if (choice === 'fold') choice = 'call'; // safety: can't fold a check
+    choice       = applyMistake(choice, profile, true);
 
-    // C-bet boost (we were last aggressor)
-    if (isCBetSpot) {
-      betFreq = Math.max(betFreq, 0.48 * cbetDisc);
-    }
-
-    // Multiway: bluffs less credible
-    if (numOpp >= 3 && (eqTier === 'air' || eqTier === 'draw')) {
-      betFreq *= 0.35;
-    }
-
-    if (rand1 < betFreq) {
-      const baseFrac = eqTier === 'nut' || eqTier === 'strong' ? profile.betSizing
-        : eqTier === 'draw' || eqTier === 'air' ? profile.betSizing * 0.85 // bluffs same sizing
-        : profile.betSizing * 0.70;
-      const frac = clamp(baseFrac, 0.25, 1.20);
-      const target = betTarget(room, bot, frac, 0.28);
+    if (choice === 'allin') return { action: 'all-in', thinkMs: thinkMs(0.4, isBigPot) };
+    if (choice === 'raise') {
+      const frac = equity > 0.75 ? profile.betSizing * 1.1
+        : hasDraw            ? profile.betSizing * 0.85
+        :                      profile.betSizing * 0.70;
+      const target = buildRaiseAmount(room, bot, clamp(frac, 0.28, 1.30));
       const r = tryRaise(room, bot, target);
-      if (r) {
-        const mis = maybeMistake(r, profile, true, 0, bot, rand2);
-        return { ...(mis ?? r), thinkMs: thinkMs(eqTier === 'air' ? 0.7 : 0.35, isBigPot) };
-      }
+      if (r) return { ...r, thinkMs: thinkMs(equity < 0.20 ? 0.80 : 0.35, isBigPot) };
     }
-
-    return done('check', undefined, eqTier === 'air' ? 0.15 : 0.25);
+    // check
+    return { action: 'check', thinkMs: thinkMs(0.2, false) };
   }
 
-  // ── Facing a bet ──────────────────────────────────────────────────────────
+  // Facing a bet.
+  const adjustedEq = equity + impliedBonus;
+  const eq_margin  = adjustedEq - potOdds;
 
-  // Equity margin over pot odds
-  const marginByDiff = difficulty === 'easy' ? 0.08 : difficulty === 'hard' ? 0.02 : 0.05;
-  const impliedBonus = hasDraw && streetsLeft > 0 ? 0.07 + stackRatio * 0.04 : 0;
-  const required     = potOdds + marginByDiff - impliedBonus;
-  const margin       = equity - required;
+  // Raise/re-raise weight: strong made hand or profitable semi-bluff
+  const raiseEqBoost = clamp((adjustedEq - 0.55) * 3, 0, 2.5);
+  const semiBluffW   = hasDraw && streetsLeft > 0 && numOpp <= 2
+    ? profile.bluffRate * 1.6 * (0.5 + pos * 0.6)
+    : 0;
+  const bluffRaiseW  = numOpp === 1 && pos >= 0.5
+    ? profile.bluffRate * 0.8
+    : 0;
 
-  // Strong value raise: well ahead, willing to apply pressure
-  if (margin > 0.25 && (eqTier === 'nut' || eqTier === 'strong' || eqTier === 'decent')) {
-    // Trap/slow-play sometimes
-    if (rand1 < profile.slowPlayFreq * 0.45 && !isBigPot) {
-      return done('call', undefined, 0.3);
-    }
-    if (rand1 < 0.25 + profile.postflopAF * 0.55) {
-      const frac = isBigPot ? 0.42 : profile.betSizing;
-      const target = betTarget(room, bot, frac, 0.30);
-      const r = tryRaise(room, bot, target);
-      if (r) {
-        const mis = maybeMistake(r, profile, false, toCall, bot, rand2);
-        return { ...(mis ?? r), thinkMs: thinkMs(0.35, isBigPot) };
-      }
-    }
-    const mis = maybeMistake(done('call', undefined, 0.25), profile, false, toCall, bot, rand2);
-    return mis ?? done('call', undefined, 0.25);
-  }
+  // Call weight: rises with pot odds profitability
+  const callW  = clamp(eq_margin * 3.5 + 0.5, 0.1, 3.5) * profile.callSticky;
 
-  // Semi-bluff raise with a live draw
-  if (eqTier === 'draw' && streetsLeft > 0 && numOpp <= 2 && rand1 < profile.bluffFreq * 2.2 * (0.5 + pos * 0.5)) {
-    const target = betTarget(room, bot, profile.betSizing, 0.28);
+  // Fold weight: rises when we're behind pot odds
+  const foldW  = clamp(-eq_margin * 4.0 + 0.4, 0.1, 4.0)
+    * (numOpp >= 3 ? 1.4 : 1.0); // multiway = harder to bluff-catch
+
+  const raiseW = Math.max(0.02,
+    (raiseEqBoost + semiBluffW + bluffRaiseW) * profile.postflopAgg
+  );
+  const allinW = equity > 0.85 && isBigPot
+    ? profile.postflopAgg * 0.8
+    : profile.bluffRate * 0.15; // occasional shove bluff
+
+  const weights: ActionWeights = { fold: foldW, call: callW, raise: raiseW, allin: allinW };
+  const noisy  = addNoise(weights, profile.noise);
+  let choice   = sampleAction(noisy);
+  choice       = applyMistake(choice, profile, false);
+
+  if (choice === 'allin') return { action: 'all-in', thinkMs: thinkMs(0.45, true) };
+
+  if (choice === 'raise') {
+    const frac = isBigPot ? profile.betSizing * 0.85 : profile.betSizing * 1.10;
+    const target = buildRaiseAmount(room, bot, clamp(frac, 0.30, 1.30));
     const r = tryRaise(room, bot, target);
-    if (r) return { ...r, thinkMs: thinkMs(0.65, isBigPot) };
+    if (r) return { ...r, thinkMs: thinkMs(equity < 0.25 ? 0.85 : 0.40, isBigPot) };
+    // Couldn't make a valid raise → fall to call
+    choice = 'call';
   }
 
-  // Has positive equity margin → call
-  if (margin > 0) {
-    const intended = done('call', undefined, clamp(0.6 - margin * 2, 0.15, 0.75));
-    const mis = maybeMistake(intended, profile, false, toCall, bot, rand2);
-    return mis ?? intended;
+  if (choice === 'fold') {
+    return { action: 'fold', thinkMs: thinkMs(0.3 + (1 - adjustedEq) * 0.5, isBigPot) };
   }
 
-  // Behind required equity
-  // Calling station: stubbornly continues
-  if (profile.archetype === 'station' && toCall < bot.chips * 0.45 && rand1 < profile.callTendency * 0.65) {
-    return done('call', undefined, 0.7, isBigPot);
-  }
-
-  // Bluff-catch: occasionally hero-call heads-up in position with some showdown value
-  const catchChance = profile.bluffFreq * (numOpp === 1 ? 1.2 : numOpp === 2 ? 0.45 : 0.10) * (0.5 + pos * 0.6);
-  if (rand1 < catchChance && toCall < bot.chips * 0.35 && eqTier !== 'air') {
-    return done('call', undefined, 0.82, isBigPot);
-  }
-
-  // Bluff-raise (represent a big hand heads-up): rare, sized like value
-  if (numOpp === 1 && margin > -0.28 && rand1 < profile.bluffFreq * 0.40 * pos) {
-    const target = betTarget(room, bot, profile.betSizing * 1.1, 0.20);
-    const r = tryRaise(room, bot, target);
-    if (r) return { ...r, thinkMs: thinkMs(0.88, true) };
-  }
-
-  const foldIntended = done('fold', undefined, 0.3);
-  const mis = maybeMistake(foldIntended, profile, false, toCall, bot, rand2);
-  return mis ?? foldIntended;
+  // call
+  return { action: 'call', thinkMs: thinkMs(clamp(0.7 - eq_margin, 0.15, 0.9), isBigPot) };
 }
