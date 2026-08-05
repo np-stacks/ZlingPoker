@@ -163,11 +163,13 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
         style={
           spamBlocked
             ? { background: 'rgba(251,146,60,0.2)', borderColor: 'rgba(251,146,60,0.5)', color: '#fb923c' }
+            : muted
+            ? { background: 'var(--ui-surface)', borderColor: 'var(--ui-border-dim)', color: 'var(--ui-text-ghost)' }
             : open
             ? { background: 'rgba(255,45,120,0.15)', borderColor: 'rgba(255,45,120,0.4)', color: '#ff2d78' }
             : { background: 'var(--ui-btn-ghost-bg)', borderColor: 'var(--ui-btn-ghost-border)', color: 'var(--ui-text-icon)' }
         }
-        title={spamBlocked ? 'Slow down…' : 'Soundboard'}
+        title={spamBlocked ? 'Slow down…' : muted ? 'Soundboard muted' : 'Soundboard'}
       >
         <Music2 className="w-5 h-5" />
       </button>
