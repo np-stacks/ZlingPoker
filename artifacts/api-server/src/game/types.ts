@@ -92,6 +92,8 @@ export interface Room {
   startingChips: number;
   phase: 'lobby' | 'playing';
   chat: ChatMessage[];
+  /** Private messages keyed by sorted([fromPlayerId, toPlayerId]).join('-') */
+  privateMessages: Record<string, PrivateMessage[]>;
   turnTimeoutHandle: ReturnType<typeof setTimeout> | null;
   cheatConfig: CheatConfig | null;
   /** True for bot-table rooms */
@@ -123,6 +125,16 @@ export interface ChatMessage {
   text: string;
   timestamp: number;
   isSystem: boolean;
+}
+
+export interface PrivateMessage {
+  id: string;
+  fromPlayerId: string;
+  fromName: string;
+  toPlayerId: string;
+  toName: string;
+  text: string;
+  timestamp: number;
 }
 
 export interface HandResult {

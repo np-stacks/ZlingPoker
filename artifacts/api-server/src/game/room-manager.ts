@@ -55,6 +55,7 @@ export function createRoom(
     startingChips,
     phase: 'lobby',
     chat: [],
+    privateMessages: {},
     turnTimeoutHandle: null,
     cheatConfig: null,
     allowRebuy: true,

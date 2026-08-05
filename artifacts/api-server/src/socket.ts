@@ -8,7 +8,7 @@ import {
 import { startNewHand, processAction, advancePhase, calculateHandResult, getPublicRoomState, TURN_TIMEOUT_MS } from './game/game.js';
 import { evaluateBestHand } from './game/evaluator.js';
 import { decideBotAction } from './game/bot-engine.js';
-import { Room, ChatMessage, RoomLogEntry, HandResult, Player } from './game/types.js';
+import { Room, ChatMessage, RoomLogEntry, HandResult, Player, PrivateMessage } from './game/types.js';
 import { generateRoomLogCsv } from './room-log.js';
 import { filterChat } from './game/chat-filter.js';
 import { nanoid } from 'nanoid';
@@ -1271,6 +1271,41 @@ export function setupSocketIO(httpServer: http.Server): Server {
       const text = filterChat(rawText);
       addChatMessage(room, socket.id, player.name, text, false);
       room.chatLog.push({ timestamp: Date.now(), playerName: player.name, type: 'chat', content: text });
+    });
+
+    socket.on('pm-send', (data: { toPlayerId: string; text: string }) => {
+      const room = getRoomByPlayerId(socket.id);
+      if (!room) return;
+      const sender = getPlayer(room, socket.id);
+      if (!sender) return;
+      const recipient = getPlayer(room, data.toPlayerId);
+      if (!recipient || recipient.isBot) return;
+      if (recipient.id === socket.id) return; // no self-messages
+      const rawText = data.text?.trim().slice(0, 500);
+      if (!rawText) return;
+      if (!tryChatSend(socket.id)) return void socket.emit('spam-throttle', { type: 'chat' });
+      const text = filterChat(rawText);
+
+      const msg: PrivateMessage = {
+        id: nanoid(),
+        fromPlayerId: socket.id,
+        fromName: sender.name,
+        toPlayerId: recipient.id,
+        toName: recipient.name,
+        text,
+        timestamp: Date.now(),
+      };
+
+      const key = [socket.id, recipient.id].sort().join('-');
+      if (!room.privateMessages[key]) room.privateMessages[key] = [];
+      room.privateMessages[key].push(msg);
+      if (room.privateMessages[key].length > 200) {
+        room.privateMessages[key] = room.privateMessages[key].slice(-200);
+      }
+
+      // Deliver to both parties
+      io.to(socket.id).emit('pm-message', msg);
+      io.to(recipient.id).emit('pm-message', msg);
     });
 
     socket.on('leave-room', () => {

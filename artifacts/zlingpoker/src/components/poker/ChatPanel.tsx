@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useSocket } from '@/context/SocketContext';
-import { Send, X, Settings, HelpCircle, Trash2 } from 'lucide-react';
+import { Send, X, Settings, HelpCircle, Trash2, MessageSquare, ChevronLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { COLOR_NAMES, resolveColor } from '@/lib/chatColors';
 import hljs from 'highlight.js';
@@ -358,7 +358,7 @@ interface ChatPanelProps {
 }
 
 export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
-  const { socket, roomState, myPlayerId, playerName, clearMention } = useSocket();
+  const { socket, roomState, myPlayerId, playerName, clearMention, privateMessages, pmUnread, hasPmNotif, clearPmUnread } = useSocket();
 
   const [message, setMessage] = useState('');
   const [showGameLogs, setShowGameLogs] = useState(() => {
@@ -389,6 +389,23 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
   const lastSentAt = useRef(0);
   const [chatThrottled, setChatThrottled] = useState(false);
 
+  // ── Private Messaging State ───────────────────────────────────────────────
+  const [pmOpen, setPmOpen] = useState(false);
+  const [pmSelectedPlayer, setPmSelectedPlayer] = useState<{ id: string; name: string } | null>(null);
+  const [pmMsg, setPmMsg] = useState('');
+  const [pmMentionOpen, setPmMentionOpen] = useState(false);
+  const [pmMentionQuery, setPmMentionQuery] = useState('');
+  const [pmMentionIdx, setPmMentionIdx] = useState(0);
+  const [pmEmojiOpen, setPmEmojiOpen] = useState(false);
+  const [pmEmojiQuery, setPmEmojiQuery] = useState('');
+  const [pmEmojiIdx, setPmEmojiIdx] = useState(0);
+  const pmTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const pmBottomRef = useRef<HTMLDivElement>(null);
+  const pmMentionListRef = useRef<HTMLDivElement>(null);
+  const pmEmojiListRef = useRef<HTMLDivElement>(null);
+  const pmLastSentAt = useRef(0);
+  const [pmThrottled, setPmThrottled] = useState(false);
+
   function chatGuard(): boolean {
     const now = Date.now();
     if (now - lastSentAt.current < 300) {
@@ -407,6 +424,45 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [roomState?.chat]);
+
+  // PM: scroll to bottom when conversation opens or gets new messages
+  const pmConvoKey = pmSelectedPlayer && myPlayerId
+    ? [myPlayerId, pmSelectedPlayer.id].sort().join('-')
+    : null;
+  const pmConvoMessages = pmConvoKey ? (privateMessages[pmConvoKey] ?? []) : [];
+
+  useEffect(() => {
+    pmBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [pmConvoMessages.length, pmSelectedPlayer]);
+
+  // PM: auto-resize textarea
+  useEffect(() => {
+    const ta = pmTextareaRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 80) + 'px';
+  }, [pmMsg]);
+
+  // PM: clear unreads when conversation opens
+  useEffect(() => {
+    if (pmSelectedPlayer) {
+      clearPmUnread(pmSelectedPlayer.id);
+    }
+  }, [pmSelectedPlayer, clearPmUnread]);
+
+  // PM: scroll selected item into view in popups
+  useEffect(() => {
+    if (pmMentionOpen && pmMentionListRef.current) {
+      const el = pmMentionListRef.current.children[pmMentionIdx] as HTMLElement;
+      el?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [pmMentionIdx, pmMentionOpen]);
+  useEffect(() => {
+    if (pmEmojiOpen && pmEmojiListRef.current) {
+      const el = pmEmojiListRef.current.children[pmEmojiIdx] as HTMLElement;
+      el?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [pmEmojiIdx, pmEmojiOpen]);
 
   // Close settings on outside click
   useEffect(() => {
@@ -447,6 +503,139 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
   const me = roomState.players.find(p => p.id === myPlayerId);
   const chatBlocked = (me?.muteChat ?? false) && !isHost;
   const seatedPlayers = roomState.players.filter(p => p.seatIndex >= 0);
+
+  // ── PM helpers ────────────────────────────────────────────────────────────
+  const otherPlayers = roomState.players.filter(p => p.id !== myPlayerId && !p.isBot);
+  const pmSortedPlayers = [...otherPlayers].sort((a, b) => {
+    const keyA = myPlayerId ? [myPlayerId, a.id].sort().join('-') : '';
+    const keyB = myPlayerId ? [myPlayerId, b.id].sort().join('-') : '';
+    const lastA = (privateMessages[keyA] ?? []).at(-1)?.timestamp ?? 0;
+    const lastB = (privateMessages[keyB] ?? []).at(-1)?.timestamp ?? 0;
+    return lastB - lastA;
+  });
+
+  const totalPmUnread = Object.values(pmUnread).reduce((a, b) => a + b, 0);
+
+  function pmChatGuard(): boolean {
+    const now = Date.now();
+    if (now - pmLastSentAt.current < 300) {
+      setPmThrottled(true);
+      setTimeout(() => setPmThrottled(false), 300);
+      return false;
+    }
+    pmLastSentAt.current = now;
+    return true;
+  }
+
+  const doPmSend = () => {
+    if (pmMsg.trim() && socket && pmSelectedPlayer) {
+      if (!pmChatGuard()) return;
+      socket.emit('pm-send', { toPlayerId: pmSelectedPlayer.id, text: pmMsg });
+      setPmMsg('');
+      setPmMentionOpen(false);
+      setPmEmojiOpen(false);
+    }
+  };
+
+  const selectPmMention = (name: string) => {
+    const ta = pmTextareaRef.current;
+    if (!ta) return;
+    const cursor = ta.selectionStart ?? pmMsg.length;
+    const before = pmMsg.slice(0, cursor);
+    const after = pmMsg.slice(cursor);
+    const lastAt = before.lastIndexOf('@');
+    const replaced = before.slice(0, lastAt) + `@${name} `;
+    setPmMsg(replaced + after);
+    setPmMentionOpen(false);
+    setPmEmojiOpen(false);
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(replaced.length, replaced.length); }, 0);
+  };
+
+  const selectPmEmoji = (emoji: string) => {
+    const ta = pmTextareaRef.current;
+    if (!ta) return;
+    const cursor = ta.selectionStart ?? pmMsg.length;
+    const before = pmMsg.slice(0, cursor);
+    const after = pmMsg.slice(cursor);
+    const newBefore = before.replace(/:([a-zA-Z0-9_]*)$/, emoji);
+    setPmMsg(newBefore + after);
+    setPmEmojiOpen(false);
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(newBefore.length, newBefore.length); }, 0);
+  };
+
+  const handlePmChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const val = e.target.value;
+    const cursor = e.target.selectionStart ?? val.length;
+    const before = val.slice(0, cursor);
+
+    const completedEmoji = before.match(/:([a-zA-Z0-9_]+):$/);
+    if (completedEmoji) {
+      const found = EMOJI_LIST.find(em => em.name === completedEmoji[1]);
+      if (found) {
+        const newBefore = before.slice(0, before.length - completedEmoji[0].length) + found.emoji;
+        const newVal = newBefore + val.slice(cursor);
+        setPmMsg(newVal);
+        setPmEmojiOpen(false);
+        setPmMentionOpen(false);
+        setTimeout(() => { if (pmTextareaRef.current) pmTextareaRef.current.setSelectionRange(newBefore.length, newBefore.length); }, 0);
+        return;
+      }
+    }
+
+    setPmMsg(val);
+
+    const lastAt = before.lastIndexOf('@');
+    if (lastAt >= 0) {
+      const charBefore = lastAt > 0 ? before[lastAt - 1] : ' ';
+      if (/[\s\n]/.test(charBefore) || lastAt === 0) {
+        const query = before.slice(lastAt + 1);
+        if (!query.includes('\n')) {
+          setPmMentionQuery(query);
+          setPmMentionOpen(true);
+          setPmMentionIdx(0);
+          setPmEmojiOpen(false);
+          return;
+        }
+      }
+    }
+    setPmMentionOpen(false);
+
+    const colonMatch = before.match(/:([a-zA-Z0-9_]*)$/);
+    if (colonMatch && !before.endsWith('::')) {
+      setPmEmojiQuery(colonMatch[1]);
+      setPmEmojiOpen(true);
+      setPmEmojiIdx(0);
+      return;
+    }
+    setPmEmojiOpen(false);
+  };
+
+  const handlePmKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const pmMentionResults = seatedPlayers.filter(p => p.name.toLowerCase().startsWith(pmMentionQuery.toLowerCase())).slice(0, 8);
+    const pmEmojiResults = pmEmojiOpen ? (pmEmojiQuery ? EMOJI_LIST.filter(em => em.name.includes(pmEmojiQuery.toLowerCase())) : EMOJI_LIST).slice(0, 24) : [];
+    const showPmMention = pmMentionOpen && pmMentionResults.length > 0;
+    const showPmEmoji = pmEmojiOpen && !showPmMention;
+
+    if (showPmMention) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setPmMentionIdx(i => Math.min(i + 1, pmMentionResults.length - 1)); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setPmMentionIdx(i => Math.max(i - 1, 0)); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); if (pmMentionResults[pmMentionIdx]) selectPmMention(pmMentionResults[pmMentionIdx].name); return; }
+      if (e.key === 'Escape') { e.preventDefault(); setPmMentionOpen(false); return; }
+    }
+    if (showPmEmoji) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setPmEmojiIdx(i => Math.min(i + 1, pmEmojiResults.length - 1)); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setPmEmojiIdx(i => Math.max(i - 1, 0)); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); if (pmEmojiResults[pmEmojiIdx]) selectPmEmoji(pmEmojiResults[pmEmojiIdx].emoji); return; }
+      if (e.key === 'Escape') { e.preventDefault(); setPmEmojiOpen(false); return; }
+    }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doPmSend(); }
+  };
+
+  const pmMentionResults = seatedPlayers.filter(p => p.name.toLowerCase().startsWith(pmMentionQuery.toLowerCase())).slice(0, 8);
+  const pmEmojiResults = pmEmojiOpen ? (pmEmojiQuery ? EMOJI_LIST.filter(em => em.name.includes(pmEmojiQuery.toLowerCase())) : EMOJI_LIST).slice(0, 24) : [];
+  const shouldShowPmMention = pmMentionOpen && pmMentionResults.length > 0;
+  const shouldShowPmEmoji = pmEmojiOpen && !shouldShowPmMention;
+  const pmShowPreview = hasMarkdownSyntax(pmMsg) && pmMsg.trim().length > 0;
 
   const mentionResults = mentionOpen
     ? seatedPlayers.filter(p => p.name.toLowerCase().startsWith(mentionQuery.toLowerCase())).slice(0, 8)
@@ -631,7 +820,7 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col h-full" style={{ background: 'var(--ui-panel-bg)', backdropFilter: 'blur(22px)', WebkitBackdropFilter: 'blur(22px)' }}>
+    <div className="flex flex-col h-full overflow-hidden" style={{ background: 'var(--ui-panel-bg)', backdropFilter: 'blur(22px)', WebkitBackdropFilter: 'blur(22px)' }}>
 
       {/* Chat Guide Modal */}
       {guideOpen && (
@@ -826,6 +1015,27 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
       <div className="h-10 shrink-0 flex items-center justify-between px-3 border-b border-white/8 gap-2">
         <span className="text-xs font-bold text-white/50 uppercase tracking-widest">Chat</span>
         <div className="flex items-center gap-1 ml-auto">
+          {/* PM button */}
+          <button
+            onClick={() => {
+              const next = !pmOpen;
+              setPmOpen(next);
+              if (!next) { setPmSelectedPlayer(null); }
+              if (next) clearPmUnread();
+            }}
+            className={cn(
+              'relative w-7 h-7 flex items-center justify-center rounded transition-colors',
+              pmOpen ? 'text-pink-400 bg-pink-500/15' : 'text-white/30 hover:text-white/60 hover:bg-white/5',
+            )}
+            title="Private Messages"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            {hasPmNotif && !pmOpen && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-3.5 rounded-full bg-pink-500 text-[8px] flex items-center justify-center text-white font-black px-0.5 leading-none">
+                {totalPmUnread > 9 ? '9+' : totalPmUnread}
+              </span>
+            )}
+          </button>
           {/* Settings dropdown */}
           <div className="relative" ref={settingsRef}>
             <button
@@ -889,6 +1099,240 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
         </div>
       </div>
 
+      {/* ── PM Panel ─────────────────────────────────────────────────────── */}
+      <div
+        style={{
+          height: pmOpen ? '50%' : 0,
+          flexShrink: 0,
+          overflow: 'hidden',
+          transition: 'height 0.32s cubic-bezier(0.4,0,0.2,1)',
+          borderBottom: pmOpen ? '1px solid rgba(255,255,255,0.08)' : 'none',
+        }}
+      >
+        <div className="h-full flex flex-col" style={{ background: 'rgba(20,10,30,0.55)' }}>
+          {/* PM Sub-header */}
+          <div className="h-9 shrink-0 flex items-center gap-2 px-3 border-b border-white/8">
+            {pmSelectedPlayer ? (
+              <>
+                <button
+                  onClick={() => { setPmSelectedPlayer(null); }}
+                  className="w-6 h-6 flex items-center justify-center rounded text-white/40 hover:text-white/70 hover:bg-white/6 transition-colors shrink-0"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0"
+                  style={{ background: 'rgba(236,72,153,0.25)', color: '#f472b6' }}>
+                  {pmSelectedPlayer.name[0]?.toUpperCase()}
+                </span>
+                <span className="text-xs font-bold text-white/80 truncate">{pmSelectedPlayer.name}</span>
+                <span className="ml-auto text-[9px] text-pink-400/60 uppercase tracking-widest font-bold">DM</span>
+              </>
+            ) : (
+              <>
+                <MessageSquare className="w-3.5 h-3.5 text-pink-400/70 shrink-0" />
+                <span className="text-xs font-bold text-white/50 uppercase tracking-widest">Messages</span>
+                {hasPmNotif && (
+                  <span className="ml-1 min-w-[16px] h-4 rounded-full bg-pink-500 text-[8px] flex items-center justify-center text-white font-black px-1">
+                    {totalPmUnread}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* PM Content */}
+          {!pmSelectedPlayer ? (
+            // ── Conversation list ─────────────────────────────────────────
+            <div className="flex-1 overflow-y-auto">
+              {pmSortedPlayers.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full gap-2 px-4 text-center">
+                  <MessageSquare className="w-8 h-8 text-white/10" />
+                  <p className="text-[11px] text-white/30">No other players in the room yet</p>
+                </div>
+              ) : (
+                <div className="py-1">
+                  {pmSortedPlayers.map(player => {
+                    const key = myPlayerId ? [myPlayerId, player.id].sort().join('-') : '';
+                    const msgs = privateMessages[key] ?? [];
+                    const lastMsg = msgs.at(-1);
+                    const unread = pmUnread[player.id] ?? 0;
+                    const ts = lastMsg?.timestamp;
+                    const timeStr = ts ? new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+
+                    return (
+                      <button
+                        key={player.id}
+                        onClick={() => { setPmSelectedPlayer({ id: player.id, name: player.name }); clearPmUnread(player.id); }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-white/5 active:bg-white/8"
+                      >
+                        {/* Avatar */}
+                        <div className="relative shrink-0">
+                          <span
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-black shrink-0"
+                            style={{ background: 'rgba(236,72,153,0.18)', color: '#f472b6', border: '1px solid rgba(236,72,153,0.25)' }}
+                          >
+                            {player.name[0]?.toUpperCase()}
+                          </span>
+                          {player.connected && (
+                            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-green-500 border border-black" />
+                          )}
+                        </div>
+                        {/* Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[12px] font-semibold text-white/90 truncate">{player.name}</span>
+                            {timeStr && <span className="text-[10px] text-white/30 shrink-0">{timeStr}</span>}
+                          </div>
+                          <div className="text-[11px] text-white/40 truncate mt-0.5">
+                            {lastMsg
+                              ? (lastMsg.fromPlayerId === myPlayerId ? `You: ${lastMsg.text}` : lastMsg.text)
+                              : <span className="italic text-white/25">No messages yet — tap to chat</span>
+                            }
+                          </div>
+                        </div>
+                        {/* Unread badge */}
+                        {unread > 0 && (
+                          <span className="shrink-0 min-w-[18px] h-[18px] rounded-full bg-pink-500 text-[9px] flex items-center justify-center text-white font-black px-1">
+                            {unread > 9 ? '9+' : unread}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            // ── Open conversation ─────────────────────────────────────────
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              {/* Messages */}
+              <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1.5 min-h-0">
+                {pmConvoMessages.length === 0 && (
+                  <div className="flex items-center justify-center h-full">
+                    <p className="text-[11px] text-white/25 italic">Send your first message to {pmSelectedPlayer.name}</p>
+                  </div>
+                )}
+                {pmConvoMessages.map((msg, idx) => {
+                  const isMe = msg.fromPlayerId === myPlayerId;
+                  const prevMsg = pmConvoMessages[idx - 1];
+                  const showName = !prevMsg || prevMsg.fromPlayerId !== msg.fromPlayerId;
+                  return (
+                    <div key={msg.id} className={cn('flex flex-col', isMe ? 'items-end' : 'items-start', showName ? 'mt-1' : 'mt-0.5')}>
+                      {showName && !isMe && (
+                        <span className="text-[10px] font-semibold mb-0.5 px-1" style={{ color: '#f472b6' }}>
+                          {msg.fromName}
+                        </span>
+                      )}
+                      <div
+                        className={cn('px-2.5 py-1.5 rounded-lg text-xs max-w-[92%]', isMe ? 'rounded-tr-none' : 'rounded-tl-none')}
+                        style={
+                          isMe
+                            ? { background: 'linear-gradient(135deg,#a855f7,#ec4899)', color: '#fff', fontWeight: 500 }
+                            : { background: 'rgba(236,72,153,0.08)', color: 'var(--ui-text)', border: '1px solid rgba(236,72,153,0.18)' }
+                        }
+                      >
+                        {parseMarkdown(msg.text, playerName ?? undefined, seatedPlayers.map(p => p.name), isMe)}
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={pmBottomRef} />
+              </div>
+
+              {/* PM Input */}
+              <div className="shrink-0 border-t border-white/6">
+                {/* Markdown preview */}
+                {pmShowPreview && (
+                  <div className="px-3 pt-2 pb-2 border-b border-white/6" style={{ background: 'var(--ui-surface)' }}>
+                    <div className="text-[9px] text-white/25 mb-1.5 uppercase tracking-widest font-bold">Preview</div>
+                    <div className="flex justify-end">
+                      <div className="px-2.5 py-1.5 rounded-lg rounded-tr-none text-xs max-w-[92%]"
+                        style={{ background: 'linear-gradient(135deg,#a855f7,#ec4899)', color: '#fff', fontWeight: 500 }}>
+                        {parseMarkdown(pmMsg, playerName ?? undefined, seatedPlayers.map(p => p.name))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* PM Mention popup */}
+                {shouldShowPmMention && (
+                  <div className="mx-2 mb-1 rounded-xl border border-white/10 overflow-hidden"
+                    style={{ background: 'var(--ui-panel-modal)', backdropFilter: 'blur(12px)' }}>
+                    <div className="text-[9px] text-white/25 px-2.5 pt-2 pb-0.5 uppercase tracking-widest font-bold">Mention a player</div>
+                    <div ref={pmMentionListRef}>
+                      {pmMentionResults.map((p, idx) => (
+                        <button key={p.id} onMouseDown={e => { e.preventDefault(); selectPmMention(p.name); }}
+                          className={cn('w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-xs transition-colors',
+                            idx === pmMentionIdx ? 'bg-pink-500/15 text-pink-300' : 'text-white/70 hover:bg-white/6')}>
+                          <span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black shrink-0"
+                            style={{ background: 'rgba(236,72,153,0.2)', color: '#f472b6' }}>
+                            {p.name[0]?.toUpperCase()}
+                          </span>
+                          <span className="font-semibold" style={{ color: 'var(--ui-text)' }}>{p.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* PM Emoji popup */}
+                {shouldShowPmEmoji && pmEmojiResults.length > 0 && (
+                  <div className="mx-2 mb-1 rounded-xl border border-white/10 overflow-hidden"
+                    style={{ background: 'var(--ui-panel-modal)', backdropFilter: 'blur(12px)' }}>
+                    <div className="text-[9px] text-white/25 px-2.5 pt-2 pb-0.5 uppercase tracking-widest font-bold">
+                      {pmEmojiQuery ? `Emoji: ${pmEmojiQuery}` : 'Emojis'}
+                    </div>
+                    <div ref={pmEmojiListRef} className="max-h-[120px] overflow-y-auto">
+                      {pmEmojiResults.map((em, idx) => (
+                        <button key={em.name} onMouseDown={e => { e.preventDefault(); selectPmEmoji(em.emoji); }}
+                          className={cn('w-full flex items-center gap-2.5 px-2.5 py-1 text-left text-xs transition-colors',
+                            idx === pmEmojiIdx ? 'bg-pink-500/15 text-pink-200' : 'text-white/70 hover:bg-white/6')}>
+                          <span className="text-lg leading-none w-6 text-center">{em.emoji}</span>
+                          <span className="font-mono text-[10px] text-white/50">:{em.name}:</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* PM input row */}
+                <form onSubmit={e => { e.preventDefault(); doPmSend(); }} className="p-2 flex gap-1.5 items-end">
+                  <textarea
+                    ref={pmTextareaRef}
+                    value={pmMsg}
+                    onChange={handlePmChange}
+                    onKeyDown={handlePmKeyDown}
+                    placeholder={pmThrottled ? 'Slow down…' : `Message ${pmSelectedPlayer.name}…`}
+                    rows={1}
+                    className="flex-1 resize-none rounded-lg px-2.5 py-1.5 text-xs text-white outline-none border transition-colors placeholder:text-white/35"
+                    style={{
+                      minHeight: 32,
+                      maxHeight: 80,
+                      lineHeight: '1.4',
+                      overflowY: 'auto',
+                      background: pmThrottled ? 'rgba(251,146,60,0.07)' : 'rgba(236,72,153,0.06)',
+                      borderColor: pmThrottled ? 'rgba(251,146,60,0.45)' : 'rgba(236,72,153,0.25)',
+                      color: 'var(--ui-text)',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={!pmMsg.trim() || pmThrottled}
+                    className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center transition-all disabled:opacity-35 hover:brightness-110"
+                    style={{ background: pmThrottled ? 'rgba(251,146,60,0.5)' : 'linear-gradient(135deg,#a855f7,#ec4899)' }}
+                    title={pmThrottled ? 'Slow down…' : undefined}
+                  >
+                    <Send className="w-3.5 h-3.5 text-white" />
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Global Chat ───────────────────────────────────────────────────── */}
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2 min-h-0">
         {(() => {
@@ -1068,6 +1512,7 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
 
         </div>
       )}
+      </div>{/* end global chat */}
     </div>
   );
 }

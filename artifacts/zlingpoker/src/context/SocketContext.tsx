@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode, useRef, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { useToast } from '@/hooks/use-toast';
 import { useLocation } from 'wouter';
@@ -56,6 +56,16 @@ export interface ChatMessage {
   text: string;
   timestamp: number;
   isSystem: boolean;
+}
+
+export interface PrivateMessage {
+  id: string;
+  fromPlayerId: string;
+  fromName: string;
+  toPlayerId: string;
+  toName: string;
+  text: string;
+  timestamp: number;
 }
 
 export interface RoomState {
@@ -136,6 +146,12 @@ interface SocketContextValue {
   clearReconnected: () => void;
   hasMention: boolean;
   clearMention: () => void;
+  // Private messages: key = sorted([fromPlayerId, toPlayerId]).join('-')
+  privateMessages: Record<string, PrivateMessage[]>;
+  // Unread PM counts keyed by sender's playerId
+  pmUnread: Record<string, number>;
+  hasPmNotif: boolean;
+  clearPmUnread: (senderId?: string) => void;
 }
 
 const SocketContext = createContext<SocketContextValue | undefined>(undefined);
@@ -166,6 +182,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const [actionNotices, setActionNotices] = useState<Record<number, ActionNotice[]>>({});
   const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
   const [hasMention, setHasMention] = useState(false);
+  const [privateMessages, setPrivateMessages] = useState<Record<string, PrivateMessage[]>>({});
+  const [pmUnread, setPmUnread] = useState<Record<string, number>>({});
   const noticeTimersRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const prevPhaseRef = useRef<string | undefined>(undefined);
   const handResultTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -177,6 +195,18 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   useEffect(() => { playerNameRef.current = playerName; }, [playerName]);
 
   const clearMention = () => setHasMention(false);
+
+  const clearPmUnread = useCallback((senderId?: string) => {
+    if (senderId) {
+      setPmUnread(prev => {
+        const next = { ...prev };
+        delete next[senderId];
+        return next;
+      });
+    } else {
+      setPmUnread({});
+    }
+  }, []);
 
   const everConnectedRef = useRef(false);
 
@@ -278,6 +308,22 @@ export function SocketProvider({ children }: { children: ReactNode }) {
           setHasMention(true);
           playMentionSound();
         }
+      }
+    });
+
+    newSocket.on('pm-message', (msg: PrivateMessage) => {
+      const key = [msg.fromPlayerId, msg.toPlayerId].sort().join('-');
+      setPrivateMessages(prev => ({
+        ...prev,
+        [key]: [...(prev[key] ?? []), msg].slice(-200),
+      }));
+      // Track unread if message is from someone else (not me)
+      if (msg.fromPlayerId !== newSocket.id) {
+        setPmUnread(prev => ({
+          ...prev,
+          [msg.fromPlayerId]: (prev[msg.fromPlayerId] ?? 0) + 1,
+        }));
+        playMentionSound();
       }
     });
 
@@ -400,6 +446,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     }
   }, [playerName, socket, connected]);
 
+  const hasPmNotif = Object.values(pmUnread).some(v => v > 0);
+
   return (
     <SocketContext.Provider value={{
       socket,
@@ -417,6 +465,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       clearReconnected: () => setIsReconnected(false),
       hasMention,
       clearMention,
+      privateMessages,
+      pmUnread,
+      hasPmNotif,
+      clearPmUnread,
     }}>
       {children}
     </SocketContext.Provider>
