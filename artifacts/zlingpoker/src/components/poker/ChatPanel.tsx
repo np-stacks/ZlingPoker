@@ -1024,12 +1024,12 @@ export function ChatPanel({ onClose, onLeave }: ChatPanelProps) {
               if (next) clearPmUnread();
             }}
             className={cn(
-              'relative w-7 h-7 flex items-center justify-center rounded transition-colors',
+              'relative h-7 px-2 flex items-center justify-center rounded transition-colors text-[11px] font-black tracking-wider',
               pmOpen ? 'text-pink-400 bg-pink-500/15' : 'text-white/30 hover:text-white/60 hover:bg-white/5',
             )}
             title="Private Messages"
           >
-            <MessageSquare className="w-3.5 h-3.5" />
+            PM
             {hasPmNotif && !pmOpen && (
               <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-3.5 rounded-full bg-pink-500 text-[8px] flex items-center justify-center text-white font-black px-0.5 leading-none">
                 {totalPmUnread > 9 ? '9+' : totalPmUnread}
