@@ -930,26 +930,26 @@ export default function Room() {
           </div>
 
           {/* Chat icon + Soundboard + Reactions — outside ScaledView, absolute within column */}
-          <div className="absolute right-3 z-40 flex flex-col items-end gap-1.5" style={{ bottom: Math.round(bettingBarHeight * uiScale) + 8, zoom: uiScale }}>
+          <div className="absolute right-2 z-40 flex flex-col items-end gap-1" style={{ bottom: Math.round(bettingBarHeight * uiScale) + 6, zoom: uiScale }}>
             {/* Chat — icon-only button above soundboard */}
             <button
               onClick={() => setChatOpen(v => !v)}
               className={cn(
-                'relative flex items-center justify-center w-10 h-10 rounded-xl border transition-colors',
+                'relative flex items-center justify-center w-8 h-8 rounded-lg border transition-colors',
                 chatOpen
                   ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-400'
                   : 'border-white/10 bg-black/40 text-white/35 hover:text-white/70 hover:border-white/20'
               )}
               style={{ backdropFilter: 'blur(6px)' }}
             >
-              <MessageSquare className="w-5 h-5" />
+              <MessageSquare className="w-4 h-4" />
               {unreadCount > 0 && !chatOpen && (
-                <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] rounded-full bg-red-500 text-white text-[8px] font-black flex items-center justify-center px-0.5 leading-none">
+                <span className="absolute -top-1 -right-1 min-w-[13px] h-[13px] rounded-full bg-red-500 text-white text-[7px] font-black flex items-center justify-center px-0.5 leading-none">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
             </button>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <SoundBoard muted={soundMuted} onToggleMute={() => setSoundMuted(v => { const next = !v; try { localStorage.setItem('zling_soundboard_muted', String(next)); } catch {} return next; })} disabled={me?.muteSound ?? false} />
               <ReactionPanel disabled={me?.muteReact ?? false} />
             </div>

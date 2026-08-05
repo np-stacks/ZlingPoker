@@ -414,7 +414,8 @@ export function PlayerSeat({
       </AnimatePresence>
 
       {/* Player info panel */}
-      <div className="flex items-center gap-1">
+      <div className="flex flex-col items-center gap-0.5">
+        <div className="flex items-center gap-1">
         {/* Position badges */}
         <div className="flex flex-col gap-px">
           {isDealer && (
@@ -566,12 +567,14 @@ export function PlayerSeat({
           )}
         </div>
 
-        {/* Hand name badge */}
+        </div>
+
+        {/* Hand name badge — below the nametag row so it doesn't shift horizontal layout */}
         {handName && !(isMe && hideLocally) && (
           <motion.div
             key={handName}
-            initial={{ opacity: 0, x: -4, scale: 0.9 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
+            initial={{ opacity: 0, y: -2, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
             className="rounded-md px-1.5 py-px border whitespace-nowrap text-[9px]"
             style={{
               background: isSpecialHand ? 'rgba(255,45,120,0.12)' : 'rgba(0,212,255,0.08)',

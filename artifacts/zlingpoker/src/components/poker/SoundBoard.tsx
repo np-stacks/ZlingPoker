@@ -159,7 +159,7 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
     <div className="relative" ref={panelRef}>
       <button
         onClick={() => { setOpen(v => !v); setUploadError(''); setEditingId(null); }}
-        className="w-10 h-10 flex items-center justify-center rounded-lg border transition-all"
+        className="w-8 h-8 flex items-center justify-center rounded-lg border transition-all"
         style={
           spamBlocked
             ? { background: 'rgba(251,146,60,0.2)', borderColor: 'rgba(251,146,60,0.5)', color: '#fb923c' }
@@ -171,7 +171,7 @@ export function SoundBoard({ muted, onToggleMute, disabled = false }: SoundBoard
         }
         title={spamBlocked ? 'Slow down…' : muted ? 'Soundboard muted' : 'Soundboard'}
       >
-        <Music2 className="w-5 h-5" />
+        <Music2 className="w-4 h-4" />
       </button>
 
       <AnimatePresence>

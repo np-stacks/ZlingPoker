@@ -544,7 +544,7 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
     <div className="relative" ref={panelRef}>
       <button
         onClick={() => { setOpen(v => !v); setImgError(''); }}
-        className="w-10 h-10 flex items-center justify-center rounded-lg border transition-all"
+        className="w-8 h-8 flex items-center justify-center rounded-lg border transition-all"
         style={
           spamBlocked
             ? { background: 'rgba(251,146,60,0.2)', borderColor: 'rgba(251,146,60,0.5)', color: '#fb923c' }
@@ -556,7 +556,7 @@ export function ReactionPanel({ disabled = false }: { disabled?: boolean }) {
         }
         title={spamBlocked ? 'Slow down…' : locallyMuted ? 'Reactions muted' : 'Reactions'}
       >
-        <SmilePlus className="w-5 h-5" />
+        <SmilePlus className="w-4 h-4" />
       </button>
 
       <AnimatePresence>
