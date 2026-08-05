@@ -29,6 +29,17 @@ export function setupSocketIO(httpServer: http.Server): Server {
   const reactionLastSent = new Map<string, number>();
   const soundLastSent    = new Map<string, number>();
   const chatLastSent     = new Map<string, number>();
+  // AFK system-message cooldown: suppress "went away / is back" chat noise
+  // when the player toggles faster than this interval.
+  const AFK_MSG_COOLDOWN_MS = 5_000;
+  const afkMsgLastSent = new Map<string, number>();
+
+  function tryAfkMsgSend(playerId: string): boolean {
+    const now = Date.now();
+    if (now - (afkMsgLastSent.get(playerId) ?? 0) < AFK_MSG_COOLDOWN_MS) return false;
+    afkMsgLastSent.set(playerId, now);
+    return true;
+  }
 
   function tryReactionSend(playerId: string): boolean {
     const now = Date.now();
@@ -942,7 +953,7 @@ export function setupSocketIO(httpServer: http.Server): Server {
         if (room.gameState.currentPlayerSeatIndex === player.seatIndex) {
           const result = processAction(room, socket.id, 'fold');
           if (result.valid) {
-            systemMessage(room, `${player.name} went away`);
+            if (tryAfkMsgSend(socket.id)) systemMessage(room, `${player.name} went away`);
             if (result.advancePhase) {
               const nonFolded = room.players.filter((p) => p.seatIndex >= 0 && !p.folded);
               if (nonFolded.length <= 1) {
@@ -961,14 +972,14 @@ export function setupSocketIO(httpServer: http.Server): Server {
           }
         } else {
           player.folded = true;
-          systemMessage(room, `${player.name} went away`);
+          if (tryAfkMsgSend(socket.id)) systemMessage(room, `${player.name} went away`);
           if (!checkGameEnd(room)) {
             broadcastRoomState(room);
           }
           return;
         }
       } else if (!player.afk) {
-        systemMessage(room, `${player.name} is back`);
+        if (tryAfkMsgSend(socket.id)) systemMessage(room, `${player.name} is back`);
       }
 
       broadcastRoomState(room);
@@ -1326,7 +1337,7 @@ export function setupSocketIO(httpServer: http.Server): Server {
       player.afk = false;
       player.disconnectedAt = null;
       addRoomLog(room, { type: 'back', playerName: player.name, chipsAfter: player.chips });
-      systemMessage(room, `${player.name} is back`);
+      if (tryAfkMsgSend(socket.id)) systemMessage(room, `${player.name} is back`);
       broadcastRoomState(room);
     });
 
